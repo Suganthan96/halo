@@ -100,27 +100,74 @@ Dot-matrix is used **only for short words** (HALO, CALLIOPE, SELENE, $1,240, 41%
 Reference: a full-screen **dot-matrix title over a halftone "halo" of dots** (NOMAD style), recoloured to the hackathon
 site's **Base blue + white**. The halo ring *is* our logo, so the hero literally shows the product name.
 
-**Hero (100vh, Base blue `#0000ff`)**
+**Hero (100vh, Base blue `#0000ff`): "Voice → chart"** (replaces the dot ring)
+
+The hero's one picture tells the product in one glance: **you speak, a stock moves.** A full-width band of square
+dots fills the bottom ~40% of the hero. On the left it is a **voice equalizer**; across the middle it **morphs** into a
+**real stock price line**; on the right it ends in a live price tag.
+
 ```
-┌──────────────────────────────────────────────────────────────────────────┐
-│ ◉ HALO.                         How it works   Agents   Stocks   GitHub   │  nav: white, thin
-│                                                                          │
-│                ·  · ·:::::::::::::::::::· ·                              │
-│            · ::::::::::::::::::::::::::::::::: ·     ← halftone HALO ring │
-│          ::::::                         ::::::::        (canvas, white→   │
-│         ::::     ▪▪ ▪ ▪   ▪▪▪   ▪     ▪▪▪   ::::         lavender dots,   │
-│         ::::     H  A  L  O  .  ← dot-matrix ::::        breathes, drifts  │
-│          ::::    ───────────────────────  ::::           with the cursor)  │
-│            ::::   Two agents in your ear.  ::::                           │
-│              ::  Calliope proposes. Selene checks. You approve.          │
-│                 [ Talk to Calliope → ]  [ See a decision → ]             │
-│                          Open the app                                    │
-│                               │  ← scroll cue line                       │
-└──────────────────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────────────────┐
+│ ◉ HALO.                         How it works  Agents  Stocks  GitHub [Open app] │
+│                                                                            │
+│            BASE · STOCKS MAXXING SEASON · AGENTIC STOCK FINANCE            │
+│                    ▪▪▪ ▪  ▪ ▪▪▪  ▪    ▪▪▪   ← HALO, white dot-matrix        │
+│                ───────────────────────────────                             │
+│                     Trade stocks with your voice.                          │
+│               Say what you want … nothing moves until you approve.         │
+│                [ Talk to Calliope → ]  [ See a decision → ]                │
+│                                                                            │
+│  ▪   ▪ ▪   ▪▪  ▪                                   ▪▪▪▪▪▪▪   ┌──────────┐  │
+│  ▪ ▪ ▪ ▪ ▪ ▪▪ ▪▪ ▪   ▪   ▪           ▪▪▪▪▪▪▪▪▪▪▪▪▪        ◉ │NVDA      │  │
+│  ▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪ ▪▪▪ ▪▪   ▪▪▪▪▪▪▪                       │$132.41 ▲ │  │
+│  ▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪                               └──────────┘  │
+│  ↑ "Hey Calliope…" (voice)   ↑ morph zone   ↑ NVDA real NAV history  ↑ live │
+└────────────────────────────────────────────────────────────────────────────┘
 ```
-- Title: `DotText` with **sub-dots** (each pixel = 3×3 tiny squares → the fine NOMAD texture), white, ~720px wide on laptop.
-- The ring pulses like a voice level; dots near the cursor brighten. Reduced motion → static ring.
-- Buttons: white outline pills (transparent fill, 1px white border, → arrow), hover fills white with blue text.
+
+**1. Layout**
+- Text block (chip, HALO, rule, headline, copy, buttons) moves up to the top ~58% of the hero, centred, unchanged.
+- The **wave band** is one `<canvas>` across the full width, bottom ~40% of the hero, fading to transparent at its top
+  edge so it never touches the buttons. No dots behind any text.
+- The ring canvas (`halo-field.tsx`) is removed.
+
+**2. The dots**
+- A grid of square dots (9 px pitch on laptop, 7 px on phone), white → lavender → blue-300, same style as the HALO title.
+- Each column *x* (0 → 1 across the screen) has a height from a blend of two signals:
+  - **Voice (left, x < 0.35):** an equalizer: columns bounce with layered sine noise, like someone talking in bursts
+    (talk ~1.6 s, pause ~0.6 s). Columns are filled bottom-up (bar style).
+  - **Chart (right, x > 0.6):** a **price line**: only the dots on and just under the line light up (line + soft
+    fill under it), like a dot-matrix stock chart.
+  - **Morph zone (0.35–0.6):** smooth blend; the bars' tops "flow" into the line. During a voice burst, a pulse travels
+    left → right along the band and nudges the end of the line — the visual "you spoke, the stock moved".
+
+**3. Real data, not fake** (the user's "all must be real" rule)
+- The line is **NVIDIA's real NAV history**: the last ~30 rounds of the NVDA Chainlink NAV feed on Base mainnet
+  (`getRoundData`, read server-side and cached), normalised to the band height.
+- The end tag shows the live NVDA price and day change from `getStocks()`; if the read fails, the band shows only the
+  voice wave (no invented chart).
+- Small mono caption under the tag: "NVDA · live Chainlink NAV on Base".
+
+**4. Interaction (hover)**
+- Moving the cursor over the band **raises the wave** under it (a soft bump, radius ~120 px) and brightens dots there.
+- Hovering the chart side shows a dot-matrix **crosshair** with that round's price and date.
+- The HALO title keeps its existing scatter-on-hover.
+- Clicking the band scrolls to "How it works".
+
+**5. Motion details**
+- On load: the band rises from flat to full over ~900 ms, left to right, after the HALO letters type on.
+- 30 fps cap, paused when the hero is off-screen (IntersectionObserver), DPR capped at 2.
+- `prefers-reduced-motion`: a static frame (one voice shape + the chart), no pulse.
+
+**6. Phone (≤ 640 px)**
+- Band height ~30% of the hero, 7 px dots; voice part 0–0.3, chart 0.5–1; the price tag sits above the band, right-aligned.
+- No hover; a tap on the band fires one voice pulse.
+
+**7. Build steps**
+1. `lib/stocks.ts`: `getNavHistory(ticker, rounds)`: reads past rounds from the mainnet feed, cached (`"use cache"`, 1 h).
+2. `components/landing/voice-chart.tsx`: client canvas (props: `points: number[]`, `price`, `changePct`).
+3. Hero: replace `HaloField` with `<VoiceChart>` inside the hero; move the text block up; delete `halo-field.tsx`.
+4. Check at 1440×900, 1280×800 and 390×844 (screenshots), lint + build, commit, push.
 
 **Scroll sections (white background, blue type; each reveals on scroll)**
 | # | Section | Laptop layout | Content |
