@@ -10,6 +10,9 @@ import { LiveStocks } from "@/components/landing/live-stocks";
 import { LtvGauge } from "@/components/landing/ltv-gauge";
 import { Reveal, ScrollWords } from "@/components/landing/reveal";
 import { DISCLAIMER } from "@/lib/stocks";
+import deployments from "@/lib/deployments.json";
+
+const ERC8004 = (deployments as unknown as { erc8004: { identityRegistry: string; agents: Record<string, { agentId: number }> } }).erc8004;
 
 const GITHUB = "https://github.com/Suganthan96/halo";
 
@@ -114,6 +117,7 @@ export default function Home() {
               role: "Your voice. Reads your vault, live prices and rules, and proposes one clear move. Sends the transaction.",
               cant: "Can’t sign a plan alone. Can’t touch your keys.",
               cls: "bg-blue text-white",
+              id: ERC8004.agents.calliope.agentId,
             },
             {
               name: "SELENE",
@@ -122,6 +126,7 @@ export default function Home() {
               role: "Your guardian. Runs every rule in code, cuts or refuses risky plans, and signs only what passes.",
               cant: "Can only make a plan safer, never bigger.",
               cls: "bg-lavender text-blue",
+              id: ERC8004.agents.selene.agentId,
             },
           ].map((a, i) => (
             <Reveal key={a.name} delay={i * 120}>
@@ -130,6 +135,14 @@ export default function Home() {
                   <DotText text={a.name} dot={7} gap={2} color="currentColor" />
                 </div>
                 <p className="mt-6 font-mono text-xs opacity-80">{a.ens} · {a.model}</p>
+                <a
+                  href={`https://sepolia.basescan.org/nft/${ERC8004.identityRegistry}/${a.id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 inline-block w-fit rounded-full border border-current px-2.5 py-0.5 font-mono text-[11px] opacity-90 hover:opacity-100"
+                >
+                  ERC-8004 agent #{a.id} ↗
+                </a>
                 <p className="mt-4 text-xl leading-snug">{a.role}</p>
                 <p className="mt-auto pt-8 text-sm opacity-75">✕ {a.cant}</p>
               </article>

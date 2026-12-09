@@ -98,5 +98,21 @@
   },
   "usdc": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
   "vaultImplementation": "0xaa5953527F2dc7eCe723f15909323Bb5C6B242Be",
-  "verify": "0xA2bA3e439584717F90aD48E1aBE73e276057F6B9"
+  "verify": "0xA2bA3e439584717F90aD48E1aBE73e276057F6B9",
+  "erc8004": {
+    "identityRegistry": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+    "reputationRegistry": "0x8004B663056A597Dffe9eCcC1965A193B7388713",
+    "agents": {
+      "calliope": {
+        "agentId": 11165,
+        "owner": "0x98C13Eb0CE39ADDf1342C1227A7c096eA544ca72",
+        "registerTx": "0x699043b53b494a07710d89547da61d914311c394556f6eaee8c1e7a343ebd6df"
+      },
+      "selene": {
+        "agentId": 11166,
+        "owner": "0x3fF7310Ec9971e96dD2Ff0995d97C056216558AE",
+        "registerTx": "0x034008848bacef2e0e22351e0c341ef4b66aa94bfcebd20c461d31291dd3f82b"
+      }
+    }
+  }
 }
