@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { DotText } from "@/components/dot-text";
 import { EnsTree } from "@/components/landing/ens-tree";
 import { HaloField } from "@/components/landing/halo-field";
+import { HeroTitle } from "@/components/landing/hero-title";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import { LiveStocks } from "@/components/landing/live-stocks";
 import { LtvGauge } from "@/components/landing/ltv-gauge";
@@ -27,11 +28,11 @@ function Pill({ href, children, solid }: { href: string; children: React.ReactNo
   return (
     <Link
       href={href}
-      className={`inline-flex h-12 items-center gap-2 rounded-full border px-6 text-base transition-colors ${
+      className={`pill inline-flex h-12 items-center gap-2 rounded-full border px-6 text-base ${
         solid ? "border-white bg-white text-blue hover:bg-lavender" : "border-white/70 text-white hover:bg-white hover:text-blue"
       }`}
     >
-      {children} <span aria-hidden>→</span>
+      {children} <span aria-hidden className="arrow">→</span>
     </Link>
   );
 }
@@ -44,15 +45,17 @@ export default function Home() {
         <HaloField className="absolute inset-0 h-full w-full" />
         <nav className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 lg:px-8">
           <Link href="/" className="flex items-center gap-2 font-mono text-lg tracking-tight">
-            <span className="inline-block h-4 w-4 rounded-full border-[3px] border-white" />
-            HALO<span className="text-blue-300">.</span>
+            <span className="inline-block h-4 w-4 rounded-full border-[3px] border-white transition-transform duration-500 hover:rotate-180" />
+            <span>
+              HALO<span className="text-blue-300">.</span>
+            </span>
           </Link>
           <div className="flex items-center gap-5 text-sm sm:gap-8">
-            <a href="#how" className="hidden hover:underline sm:inline">How it works</a>
-            <a href="#agents" className="hidden hover:underline md:inline">Agents</a>
-            <a href="#stocks" className="hidden hover:underline md:inline">Stocks</a>
-            <a href={GITHUB} target="_blank" rel="noreferrer" className="hidden hover:underline sm:inline">GitHub</a>
-            <Link href="/app" className="rounded-full bg-white px-4 py-2 text-blue hover:bg-lavender">Open app</Link>
+            <a href="#how" className="hidden navlink sm:inline">How it works</a>
+            <a href="#agents" className="hidden navlink md:inline">Agents</a>
+            <a href="#stocks" className="hidden navlink md:inline">Stocks</a>
+            <a href={GITHUB} target="_blank" rel="noreferrer" className="hidden navlink sm:inline">GitHub</a>
+            <Link href="/app" className="pill rounded-full bg-white px-4 py-2 text-blue hover:bg-lavender">Open app</Link>
           </div>
         </nav>
 
@@ -60,19 +63,17 @@ export default function Home() {
           <span className="mb-8 rounded-full border border-white/40 px-3 py-1 font-mono text-[11px] uppercase tracking-widest text-white/80">
             Base · Stocks Maxxing Season · Agentic Stock Finance
           </span>
-          <div className="w-[min(88vw,640px)]">
-            <DotText text="HALO" dot={24} gap={5} sub={3} color="#ffffff" animate />
-          </div>
-          <div className="mt-8 h-px w-[min(88vw,640px)] bg-white/80" />
-          <h1 className="mt-8 font-sticker text-3xl font-bold tracking-tight sm:text-5xl">Two agents in your ear.</h1>
+          <HeroTitle />
+          <div className="mt-4 h-px w-[min(88vw,640px)] bg-white/80" />
+          <h1 className="mt-8 font-sticker text-3xl font-bold tracking-tight sm:text-5xl">Trade stocks with your voice.</h1>
           <p className="mt-5 max-w-2xl text-balance text-lg text-white/80 sm:text-xl">
-            Calliope proposes. Selene checks. You approve. Grow, borrow against and protect real tokenized stocks on Base, by voice.
+            Say what you want. One AI agent proposes, a second one checks it against your rules, and nothing moves until you
+            approve. Real tokenized stocks on Base.
           </p>
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
             <Pill href="/app" solid>Talk to Calliope</Pill>
             <Pill href="#how">See a decision</Pill>
           </div>
-          <a href="#stocks" className="mt-6 text-sm text-white/70 underline-offset-4 hover:underline">Live stock prices</a>
         </div>
         <div className="absolute bottom-6 left-1/2 z-10 h-12 w-px -translate-x-1/2 animate-[scroll-cue_2.2s_ease-in-out_infinite] bg-white/70" />
       </section>

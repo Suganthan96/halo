@@ -69,7 +69,7 @@ export function HaloField({ className }: { className?: string }) {
           I += 0.55 * Math.exp(-(md * md) / (2 * 110 * 110)) * Math.min(1, I * 3);
           // Keep the text block readable: dim dots behind the title and copy.
           const ex = (x - cx) / Math.min(w * 0.42, 420);
-          const ey = (y - h * 0.5) / (h * 0.3);
+          const ey = (y - h * 0.48) / (h * 0.36);
           const inside = ex * ex + ey * ey;
           if (inside < 1) I *= 0.18 + 0.5 * inside * inside;
           if (I < 0.08) continue;

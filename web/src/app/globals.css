@@ -147,3 +147,33 @@ html {
     transform: none;
   }
 }
+
+/* Hero title: dots spring back smoothly after the cursor scatters them */
+.hero-title rect {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1.2), fill 0.3s ease;
+}
+/* Pill buttons: lift + arrow slides */
+.pill {
+  transition: background-color 0.25s, color 0.25s, transform 0.25s, box-shadow 0.25s;
+}
+.pill:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px rgba(0, 0, 40, 0.25);
+}
+.pill .arrow {
+  transition: transform 0.25s;
+}
+.pill:hover .arrow {
+  transform: translateX(4px);
+}
+/* Nav links: underline grows from the left */
+.navlink {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.3s;
+  padding-bottom: 2px;
+}
+.navlink:hover {
+  background-size: 100% 1px;
+}
