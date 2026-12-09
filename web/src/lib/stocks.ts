@@ -205,6 +205,19 @@ async function readPendingMultipliers(tokens: Address[]) {
   return out;
 }
 
+/** Household names first, in this order; everything else after (ranked by value issued on Base). */
+const FAMOUS = [
+  "AAPL", "NVDA", "MSFT", "GOOGL", "AMZN", "META", "TSLA", "NFLX", "AVGO", "BRK.B",
+  "AMD", "ANT", "SPCX", "PLTR", "ORCL", "JNJ", "LLY", "KO", "MCD", "SBUX",
+  "DIS", "NKE", "INTC", "CRM", "ADBE", "QCOM", "UBER", "PYPL", "COIN", "HOOD",
+  "MSTR", "CRCL", "BA", "BAC", "PFE", "UNH", "SONY", "SNAP", "RBLX", "SPOT",
+  "SHOP", "ABNB", "DELL", "MU", "ARM", "GME", "AMC", "RIVN", "F", "SNDK",
+];
+const fame = (t: string) => {
+  const i = FAMOUS.indexOf(t);
+  return i === -1 ? FAMOUS.length : i;
+};
+
 export async function getStocks(): Promise<Stock[]> {
   const catalog = await getCatalog();
   const withFeed = catalog.filter((t) => t.feed);
@@ -261,7 +274,14 @@ export async function getStocks(): Promise<Stock[]> {
         halo: h ? { token: h.token, feed: h.feed, morpho: Boolean(h.morphoMarketId) } : undefined,
       };
     })
-    .sort((a, b) => Number(!!b.halo) - Number(!!a.halo) || Number(b.tradable) - Number(a.tradable) || a.ticker.localeCompare(b.ticker));
+    .sort(
+      (a, b) =>
+        Number(!!b.halo) - Number(!!a.halo) ||
+        Number(b.tradable) - Number(a.tradable) ||
+        fame(a.ticker) - fame(b.ticker) ||
+        b.totalSupply * (b.price ?? 0) - a.totalSupply * (a.price ?? 0) || // then by value issued on Base
+        a.ticker.localeCompare(b.ticker),
+    );
 }
 
 /** Corporate actions for one stock, newest first (splits, dividends). */
