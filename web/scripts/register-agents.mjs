@@ -13,7 +13,8 @@ const IDENTITY = "0x8004A818BFB912233c491871b3d84c89A494BD9e"; // erc-8004/erc-8
 const REPUTATION = "0x8004B663056A597Dffe9eCcC1965A193B7388713";
 const REGISTRY_ID = `eip155:84532:${IDENTITY}`;
 const REPO = "https://github.com/Suganthan96/halo";
-const IMAGE = "https://raw.githubusercontent.com/Suganthan96/halo/main/web/public/icon-512.png";
+// The image lives on chain too (data: URI of HALO's icon), so the identity never points at a dead link.
+const IMAGE = `data:image/svg+xml;base64,${readFileSync(new URL("../public/icon.svg", import.meta.url)).toString("base64")}`;
 
 const depPath = new URL("../../contracts/deployments/base-sepolia.json", import.meta.url);
 const webDepPath = new URL("../src/lib/deployments.json", import.meta.url);
@@ -104,7 +105,12 @@ for (const key of Object.keys(AGENTS)) {
     await send(w, { address: IDENTITY, abi: idAbi, functionName: "setMetadata", args: [agentId, "ens", toHex(`${key}.halo.eth`)] });
     out[key] = { agentId: Number(agentId), owner: me, registerTx: rcpt.transactionHash };
   } else {
-    console.log(`${key}: already agentId ${agentId}`);
+    const want = registration(key, agentId);
+    const have = await pub.readContract({ address: IDENTITY, abi: idAbi, functionName: "tokenURI", args: [agentId] });
+    if (have !== want) {
+      const r = await send(w, { address: IDENTITY, abi: idAbi, functionName: "setAgentURI", args: [agentId, want] });
+      console.log(`${key}: agentId ${agentId} registration updated (tx ${r.transactionHash})`);
+    } else console.log(`${key}: agentId ${agentId} up to date`);
   }
 
   // Link back from the agent's name in HaloNames (ENSIP-25-style agent-registration record).

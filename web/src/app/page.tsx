@@ -147,9 +147,7 @@ export default function Home() {
                 </div>
                 <p className="mt-6 font-mono text-xs opacity-80">{a.ens} · {a.model}</p>
                 <a
-                  href={`https://sepolia.basescan.org/nft/${ERC8004.identityRegistry}/${a.id}`}
-                  target="_blank"
-                  rel="noreferrer"
+                  href={`/agents/${a.name.toLowerCase()}`}
                   className="mt-2 inline-block w-fit rounded-full border border-current px-2.5 py-0.5 font-mono text-[11px] opacity-90 hover:opacity-100"
                 >
                   ERC-8004 agent #{a.id} ↗
