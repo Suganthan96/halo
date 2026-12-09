@@ -59,7 +59,7 @@ export default function Home() {
           </div>
         </nav>
 
-        <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-5 py-4 text-center lg:absolute lg:inset-x-0 lg:top-1/2 lg:-translate-y-1/2 lg:py-0">
+        <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-5 py-4 text-center lg:absolute lg:inset-x-0 lg:top-[45%] lg:-translate-y-1/2 lg:py-0">
           <span className="mb-4 rounded-full border border-white/40 px-3 py-1 font-mono text-[11px] uppercase tracking-widest text-white/80">
             Base · Stocks Maxxing Season · Agentic Stock Finance
           </span>
