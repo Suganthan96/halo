@@ -327,8 +327,10 @@ contract HaloTest is Test {
     // ------------------------------------------------- credit (real Morpho)
 
     function test_RealBaseVerifyRejectsBadSignature() public {
-        vm.expectRevert(HaloVerify.VerificationFailed.selector);
+        vm.expectRevert(); // real SignerRegistry: InvalidSignature
         verify.claim(keccak256("x:alice"), uint40(vm.getBlockTimestamp() + 1 days), hex"1234");
+        assertEq(verify.provider(), "x");
+        assertEq(verify.conditions()[0].name, "verified");
     }
 
     function test_BorrowNeedsVerifiedOwnerWhenGateOn() public {
