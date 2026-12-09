@@ -11,6 +11,7 @@ import { newCode, readDecision } from "@/lib/approval";
 import type { AgentName, ExecuteResponse, Proposal, TalkResponse } from "@/lib/types";
 import { Onboard, VaultPanel, type VaultView } from "@/components/vault-panel";
 import { savedVault, saveVault, signPlan, type SavedVault } from "@/lib/device";
+import { marketAnnouncements, marketLine } from "@/lib/voice/clock";
 
 type Msg = { id: number; who: AgentName | "you"; text: string; link?: { href: string; label: string } };
 type Pending = Proposal & { code: number; expiresAt: number };
@@ -32,6 +33,9 @@ export function ListenScreen() {
   const [preview, setPreview] = useState(false);
   const [vault, setVault] = useState<SavedVault | null>(null);
   const [view, setView] = useState<VaultView | null>(null);
+  const [clock, setClock] = useState("");
+  const alertBlock = useRef<string | undefined>(undefined);
+  const spokenAlerts = useRef(new Set<string>());
   const vaultRef = useRef<SavedVault | null>(null);
   const history = useRef<{ who: "you" | AgentName; text: string }[]>([]);
 
@@ -249,6 +253,41 @@ export function ListenScreen() {
     return () => clearInterval(id);
   }, [pending]);
 
+  // Market clock line (and spoken open/close once listening has started).
+  useEffect(() => {
+    const upd = () => setClock(marketLine());
+    queueMicrotask(upd);
+    const id = setInterval(upd, 60_000);
+    return () => clearInterval(id);
+  }, []);
+  useEffect(() => {
+    if (!started) return;
+    return marketAnnouncements((t) => void say("selene", t));
+  }, [started, say]);
+
+  // Loan alerts: real Morpho liquidations + LTV warnings, spoken automatically.
+  useEffect(() => {
+    if (!started) return;
+    const poll = async () => {
+      const v = vaultRef.current;
+      if (!v) return;
+      const q = new URLSearchParams({ vault: v.address });
+      if (alertBlock.current) q.set("fromBlock", alertBlock.current);
+      const r = await fetch(`/api/alerts?${q}`).then((x) => x.json()).catch(() => null);
+      if (!r?.alerts) return;
+      alertBlock.current = r.block;
+      for (const a of r.alerts as { id: string; level: string; text: string }[]) {
+        if (spokenAlerts.current.has(a.id)) continue;
+        spokenAlerts.current.add(a.id);
+        if ("vibrate" in navigator) navigator.vibrate?.(a.level === "danger" ? [200, 100, 200] : 120);
+        await say("selene", a.text);
+      }
+    };
+    void poll();
+    const id = setInterval(() => void poll(), 45_000);
+    return () => clearInterval(id);
+  }, [started, say]);
+
   useEffect(
     () => () => {
       rec.current?.stop();
@@ -279,6 +318,7 @@ export function ListenScreen() {
         <DotText text="HALO" dot={4} gap={1} />
         <div className="flex items-center gap-2 font-mono text-xs">
           {preview && <span className="rounded-full bg-lavender px-2 py-1 text-blue">PREVIEW AGENTS</span>}
+          {clock && <span className="hidden rounded-full bg-blue-50 px-2 py-1 text-blue sm:inline">{clock}</span>}
           <span className="rounded-full border border-gray-100 px-2 py-1 text-gray-500">
             {earbuds ? "🎧 Taps on" : "🎧 Taps off"}
           </span>
@@ -303,6 +343,7 @@ export function ListenScreen() {
             Start listening
           </button>
         )}
+        {clock && <p className="font-mono text-xs text-gray-500 sm:hidden">{clock}</p>}
         {error && <p className="text-center text-sm text-danger">{error}</p>}
       </section>
 
