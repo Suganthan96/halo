@@ -270,3 +270,31 @@ export async function corporateActionHold(symbol: string) {
   const actions = await getCorporateActions(symbol);
   return actions.find((a) => a.status === "CORPORATE_ACTION_STATUS_ANNOUNCED");
 }
+
+export type NavPoint = { price: number; t: number };
+
+/**
+ * Real NAV history for one stock: the last `rounds` Chainlink rounds of its feed on Base mainnet,
+ * oldest first. Used by the landing hero's chart. Empty if the feed can't be read.
+ */
+export async function getNavHistory(symbol: string, rounds = 40): Promise<{ symbol: string; points: NavPoint[] }> {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 900, expire: 7200 });
+  const t = (await getCatalog()).find((x) => x.symbol === symbol);
+  if (!t?.feed) return { symbol, points: [] };
+  const feed = t.feed as Address;
+  try {
+    const [roundId] = await client.readContract({ address: feed, abi: FEED_ABI, functionName: "latestRoundData" });
+    const ids = Array.from({ length: rounds }, (_, i) => roundId - BigInt(i)).filter((id) => id > 0n);
+    const res = await Promise.all(
+      ids.map((id) => client.readContract({ address: feed, abi: FEED_ABI, functionName: "getRoundData", args: [id] }).catch(() => null)),
+    );
+    const points = res
+      .filter((r): r is NonNullable<typeof r> => !!r && r[1] > 0n)
+      .map((r) => ({ price: Number(r[1]) / 1e8, t: Number(r[3]) }))
+      .sort((a, b) => a.t - b.t);
+    return { symbol, points };
+  } catch {
+    return { symbol, points: [] };
+  }
+}

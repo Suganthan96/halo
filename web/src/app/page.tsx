@@ -2,9 +2,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { DotText } from "@/components/dot-text";
 import { EnsTree } from "@/components/landing/ens-tree";
-import { HaloField } from "@/components/landing/halo-field";
+import { HeroChart } from "@/components/landing/hero-chart";
 import { HeroTitle } from "@/components/landing/hero-title";
 import { HowItWorks } from "@/components/landing/how-it-works";
+import { VoiceChart } from "@/components/landing/voice-chart";
 import { LiveStocks } from "@/components/landing/live-stocks";
 import { LtvGauge } from "@/components/landing/ltv-gauge";
 import { Reveal, ScrollWords } from "@/components/landing/reveal";
@@ -41,8 +42,7 @@ export default function Home() {
   return (
     <main className="w-full">
       {/* ── Hero ─────────────────────────────────────────── */}
-      <section className="relative flex min-h-[100svh] flex-col overflow-hidden bg-blue text-white">
-        <HaloField className="absolute inset-0 h-full w-full" />
+      <section className="relative flex min-h-[max(100svh,720px)] flex-col overflow-hidden bg-blue text-white">
         <nav className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 lg:px-8">
           <Link href="/" className="flex items-center gap-2 font-mono text-lg tracking-tight">
             <span className="inline-block h-4 w-4 rounded-full border-[3px] border-white transition-transform duration-500 hover:rotate-180" />
@@ -59,23 +59,28 @@ export default function Home() {
           </div>
         </nav>
 
-        <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-5 pb-24 text-center">
-          <span className="mb-8 rounded-full border border-white/40 px-3 py-1 font-mono text-[11px] uppercase tracking-widest text-white/80">
+        <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center px-5 pt-4 text-center lg:pt-8">
+          <span className="mb-6 rounded-full border border-white/40 px-3 py-1 font-mono text-[11px] uppercase tracking-widest text-white/80">
             Base · Stocks Maxxing Season · Agentic Stock Finance
           </span>
           <HeroTitle />
-          <div className="mt-4 h-px w-[min(88vw,640px)] bg-white/80" />
-          <h1 className="mt-8 font-sticker text-3xl font-bold tracking-tight sm:text-5xl">Trade stocks with your voice.</h1>
-          <p className="mt-5 max-w-2xl text-balance text-lg text-white/80 sm:text-xl">
+          <div className="mt-2 h-px w-[min(80vw,500px)] bg-white/80" />
+          <h1 className="mt-6 font-sticker text-3xl font-bold tracking-tight sm:text-5xl">Trade stocks with your voice.</h1>
+          <p className="mt-4 max-w-2xl text-balance text-base text-white/80 sm:text-lg">
             Say what you want. One AI agent proposes, a second one checks it against your rules, and nothing moves until you
             approve. Real tokenized stocks on Base.
           </p>
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <Pill href="/app" solid>Talk to Calliope</Pill>
             <Pill href="#how">See a decision</Pill>
           </div>
         </div>
-        <div className="absolute bottom-6 left-1/2 z-10 h-12 w-px -translate-x-1/2 animate-[scroll-cue_2.2s_ease-in-out_infinite] bg-white/70" />
+        {/* Voice → chart band: you speak, a stock moves (real NVDA NAV history) */}
+        <div className="relative mt-auto h-[clamp(200px,37vh,400px)] w-full pt-6">
+          <Suspense fallback={<VoiceChart points={[]} />}>
+            <HeroChart />
+          </Suspense>
+        </div>
       </section>
 
       {/* ── 1. Problem → promise ─────────────────────────── */}
