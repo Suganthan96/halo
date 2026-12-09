@@ -1,0 +1,49 @@
+// Server-only: Base Sepolia clients, HALO deployment, agent wallets.
+import { createPublicClient, createWalletClient, http, type Address, type Hex } from "viem";
+import { baseSepolia } from "viem/chains";
+import { privateKeyToAccount } from "viem/accounts";
+import deployments from "./deployments.json";
+
+export const dep = deployments as unknown as {
+  chainId: number;
+  usdc: Address;
+  morpho: Address;
+  irm: Address;
+  lltv: number;
+  market: Address;
+  names: Address;
+  factory: Address;
+  verify: Address;
+  calliope: Address;
+  selene: Address;
+  mirror: Address;
+  stocks: Record<
+    string,
+    { token: Address; feed: Address; mainnetFeed: Address; symbol: string; morphoMarketId?: Hex }
+  >;
+};
+
+export const TICKERS = Object.keys(dep.stocks).sort();
+export const LOAN_TICKERS = TICKERS.filter((t) => dep.stocks[t].morphoMarketId);
+
+const rpc = process.env.BASE_SEPOLIA_RPC || "https://sepolia.base.org";
+
+export const client = createPublicClient({ chain: baseSepolia, transport: http(rpc), batch: { multicall: true } });
+
+function wallet(envKey: string) {
+  const pk = process.env[envKey] as Hex | undefined;
+  if (!pk) throw new Error(`${envKey} is not set`);
+  const account = privateKeyToAccount(pk);
+  return createWalletClient({ account, chain: baseSepolia, transport: http(rpc) });
+}
+
+/** Calliope sends plans (pays gas). */
+export const calliopeWallet = () => wallet("CALLIOPE_PRIVATE_KEY");
+/** Selene only signs EIP-712 plans; never sends transactions. */
+export const seleneWallet = () => wallet("SELENE_PRIVATE_KEY");
+
+export const explorer = (hash: string) => `https://sepolia.basescan.org/tx/${hash}`;
+export const explorerAddress = (a: string) => `https://sepolia.basescan.org/address/${a}`;
+
+export const KIND = { BUY: 1, SELL: 2, BORROW: 3, REPAY: 4, PROTECT: 5 } as const;
+export type KindName = keyof typeof KIND;
