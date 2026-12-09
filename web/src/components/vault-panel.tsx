@@ -5,6 +5,7 @@ import { DotText } from "@/components/dot-text";
 import { deviceAccount, saveVault, type SavedVault } from "@/lib/device";
 import { VerifyX } from "@/components/verify-x";
 import { DotCity } from "@/components/dot-city";
+import { PushAlerts } from "@/components/push-alerts";
 import { prefetchNonce, signInWithPasskey, type PasskeyProof } from "@/lib/passkey";
 
 export type VaultView = {
@@ -143,6 +144,7 @@ export function VaultPanel({ saved, view, onReset }: { saved: SavedVault; view: 
           )}
         </>
       )}
+      <PushAlerts saved={saved} />
       {empty && (
         <div className="mt-4 rounded-2xl bg-lavender p-4 text-sm text-blue">
           <p className="font-medium">STEP 2 · Add test USDC (real Circle USDC on Base Sepolia)</p>

@@ -1,48 +1,14 @@
-import { isAddress, parseAbiItem, type Address } from "viem";
-import { client, dep } from "@/lib/chain";
-import { readVault } from "@/lib/vault";
+import { isAddress, type Address } from "viem";
+import { vaultAlerts } from "@/lib/alerts";
 
-const LIQUIDATE = parseAbiItem(
-  "event Liquidate(bytes32 indexed id, address indexed caller, address indexed borrower, uint256 repaidAssets, uint256 repaidShares, uint256 seizedAssets, uint256 badDebtAssets, uint256 badDebtShares)",
-);
+export type { Alert } from "@/lib/alerts";
 
-export type Alert = { id: string; level: "info" | "warn" | "danger"; text: string };
-
-/**
- * Loan alerts for one vault: real Morpho Liquidate events since `fromBlock`, and LTV warnings
- * against Morpho's 77% liquidation line. The app speaks new alerts automatically.
- */
+/** Loan alerts for one vault; the open app polls this and Selene speaks new ones. */
 export async function GET(req: Request) {
   const u = new URL(req.url);
   const vault = u.searchParams.get("vault");
   if (!vault || !isAddress(vault)) return Response.json({ error: "vault required" }, { status: 400 });
-  const latest = await client.getBlockNumber();
-  const from = BigInt(u.searchParams.get("fromBlock") ?? (latest - 900n).toString());
-  const state = await readVault(vault as Address);
-  const lltv = dep.lltv / 1e18;
-  const alerts: Alert[] = [];
-
-  const logs = await client
-    .getLogs({ address: dep.morpho, event: LIQUIDATE, args: { borrower: vault as Address }, fromBlock: from, toBlock: latest })
-    .catch(() => []);
-  for (const l of logs) {
-    const h = state.holdings.find((x) => dep.stocks[x.ticker].morphoMarketId?.toLowerCase() === l.args.id?.toLowerCase());
-    const repaid = Number(l.args.repaidAssets ?? 0n) / 1e6;
-    const seized = Number(l.args.seizedAssets ?? 0n) / 1e8;
-    alerts.push({
-      id: `liq-${l.transactionHash}`,
-      level: "danger",
-      text: `Alert. Your ${h?.ticker ?? "stock"} loan was liquidated on Morpho: ${seized.toFixed(4)} shares were taken to repay ${repaid.toFixed(2)} dollars.`,
-    });
-  }
-  for (const h of state.holdings) {
-    if (h.debt <= 0 || !Number.isFinite(h.ltv)) continue;
-    const pct = Math.round(h.ltv * 100);
-    if (h.ltv >= lltv) {
-      alerts.push({ id: `ltv-${h.ticker}-liq`, level: "danger", text: `Warning. Your ${h.ticker} loan is at ${pct} percent, past the ${Math.round(lltv * 100)} percent liquidation line. Say "protect my loan" now.` });
-    } else if (h.ltv >= lltv - 0.12) {
-      alerts.push({ id: `ltv-${h.ticker}-${Math.floor(pct / 5)}`, level: "warn", text: `Heads up. Your ${h.ticker} loan is at ${pct} percent. Liquidation starts at ${Math.round(lltv * 100)}. I can sell a little to protect it.` });
-    }
-  }
-  return Response.json({ alerts, block: latest.toString() });
+  const from = u.searchParams.get("fromBlock");
+  const { alerts, block } = await vaultAlerts(vault as Address, from ? BigInt(from) : undefined);
+  return Response.json({ alerts, block: block.toString() });
 }
