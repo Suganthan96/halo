@@ -114,5 +114,7 @@
         "registerTx": "0x034008848bacef2e0e22351e0c341ef4b66aa94bfcebd20c461d31291dd3f82b"
       }
     }
-  }
+  },
+  "revenue": "0xBB185FAB9759363785E107A9ee1BcD9Fb885C116",
+  "revenueBlock": 69521534
 }

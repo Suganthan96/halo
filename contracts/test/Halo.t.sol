@@ -10,6 +10,7 @@ import {HaloNames} from "../src/HaloNames.sol";
 import {HaloVerify} from "../src/HaloVerify.sol";
 import {IMorpho, MarketParams, MorphoLib} from "../src/interfaces/IMorpho.sol";
 import {HaloVault} from "../src/HaloVault.sol";
+import {HaloRevenue} from "../src/HaloRevenue.sol";
 import {HaloVaultFactory} from "../src/HaloVaultFactory.sol";
 
 /// Runs on a fork of Base Sepolia against the real Morpho Blue, real Circle USDC, the real AdaptiveCurve IRM
@@ -398,6 +399,54 @@ contract HaloTest is Test {
         assertApproxEqAbs(vault.debtOf(address(nvda)), 25e6, 2);
         run(plan(4, 30e6, 0), approvalKey); // more than owed → repays by shares: no dust
         assertEq(vault.debtOf(address(nvda)), 0);
+    }
+
+    // ------------------------------------------------- x402 revenue → repay
+
+    function _revenue() internal returns (HaloRevenue rev, address box) {
+        rev = new HaloRevenue(usdc, morpho, factory);
+        box = rev.boxOf(address(vault));
+    }
+
+    function test_RevenueBoxRepaysLoanFromX402() public {
+        _borrowSetup();
+        (HaloRevenue rev, address box) = _revenue();
+        address buyer = makeAddr("buyer-agent");
+        deal(address(usdc), buyer, 10e6);
+        vm.prank(buyer);
+        usdc.transfer(box, 10e6); // what an x402 settlement does (EIP-3009 transfer to payTo)
+        assertEq(box.code.length, 0); // box isn't deployed yet: payments can arrive first
+        (uint256 repaid, uint256 forwarded) = rev.sweep(address(vault), address(nvda)); // anyone can call
+        assertEq(repaid, 10e6);
+        assertEq(forwarded, 0);
+        assertApproxEqAbs(vault.debtOf(address(nvda)), 25e6, 2);
+        assertGt(box.code.length, 0);
+    }
+
+    function test_RevenueClearsLoanAndForwardsRest() public {
+        _borrowSetup();
+        (HaloRevenue rev, address box) = _revenue();
+        uint256 cashBefore = usdc.balanceOf(address(vault));
+        deal(address(usdc), box, 50e6);
+        (uint256 repaid, uint256 forwarded) = rev.sweep(address(vault), address(nvda));
+        assertEq(vault.debtOf(address(nvda)), 0); // cleared by shares: no dust
+        assertApproxEqAbs(repaid, 35e6, 2);
+        assertEq(forwarded, 50e6 - repaid);
+        assertEq(usdc.balanceOf(address(vault)), cashBefore + forwarded);
+    }
+
+    function test_RevenueWithoutLoanGoesToVault() public {
+        (HaloRevenue rev, address box) = _revenue();
+        uint256 cashBefore = usdc.balanceOf(address(vault));
+        deal(address(usdc), box, 3e6);
+        rev.sweep(address(vault), address(nvda));
+        assertEq(usdc.balanceOf(address(vault)), cashBefore + 3e6);
+    }
+
+    function test_RevenueOnlyForHaloVaults() public {
+        (HaloRevenue rev,) = _revenue();
+        vm.expectRevert(HaloRevenue.NotHaloVault.selector);
+        rev.sweep(makeAddr("not-a-vault"), address(nvda));
     }
 
     function test_ProtectLoanNearLiquidation() public {

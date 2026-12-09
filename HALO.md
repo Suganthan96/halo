@@ -354,6 +354,14 @@ Blue and white, dot-matrix headings, a dotted "halo" ring that reacts to voice. 
 
 ---
 
+## Agent identity (ERC-8004)
+
+Calliope and Selene are registered in the official ERC-8004 IdentityRegistry on Base Sepolia, each from its own wallet, so each agent owns its identity NFT. Their `registration-v1` files are stored on chain as `data:` URIs and list the agents' ENS names (`calliope.halo.eth`, `selene.halo.eth`); those names carry `agent-registration[…]` and `erc8004` text records pointing back. Script: `web/scripts/register-agents.mjs`.
+
+## x402 revenue → auto-repay
+
+`GET /api/x402/brief?vault=0x…` sells Calliope's live stock brief (Chainlink NAVs of Coinbase tokenized stocks) for $0.01 USDC over x402 v2 (`exact` scheme, Base Sepolia, x402.org facilitator). The `payTo` is per user: `HaloRevenue.boxOf(vault)`, a deterministic CREATE2 RevenueBox that can receive money before it exists. After settlement the server calls `sweep`. The box repays the vault's largest Morpho loan on its behalf and sends the remainder to the vault as cash. Anyone may sweep, because the USDC can only go to the vault or to paying down its own debt. `GET /api/x402/revenue?vault=` lists past sweeps. Buyer agent: `web/scripts/x402-buy.mjs`.
+
 ## Deployed on Base Sepolia (chain 84532)
 
 | Contract | Address |
@@ -369,6 +377,8 @@ Blue and white, dot-matrix headings, a dotted "halo" ring that reacts to voice. 
 | **Base Verify SignerRegistry (real)** | `0x4f15593fbF7e3491d15080e1610E7AF8deBA1a02` |
 | Calliope (sends plans) | `0x98C13Eb0CE39ADDf1342C1227A7c096eA544ca72` |
 | Selene (signs plans) | `0x3fF7310Ec9971e96dD2Ff0995d97C056216558AE` |
+| HaloRevenue (x402 revenue → Morpho repay) | `0xBB185FAB9759363785E107A9ee1BcD9Fb885C116` |
+| **ERC-8004 IdentityRegistry (official)** | `0x8004A818BFB912233c491871b3d84c89A494BD9e`: Calliope = agent #11165, Selene = agent #11166 |
 
 | Stock | Testnet token | NAV mirror feed | Morpho market |
 |---|---|---|---|
