@@ -65,6 +65,8 @@ type DotTextProps = {
   ghost?: string;
   /** Letters switch on left to right */
   animate?: boolean;
+  /** Draw each pixel as sub×sub tiny squares (fine NOMAD-style texture) */
+  sub?: number;
   className?: string;
 };
 
@@ -75,6 +77,7 @@ export function DotText({
   color = "var(--blue)",
   ghost,
   animate = false,
+  sub = 1,
   className,
 }: DotTextProps) {
   const chars = text.toUpperCase().split("");
@@ -93,6 +96,26 @@ export function DotText({
         const on = glyph[r][c] === "#";
         if (!on && !ghost) continue;
         const col = colOffset + c;
+        const style =
+          animate && on ? { animationDelay: `${Math.round((col / totalCols) * 400)}ms` } : undefined;
+        if (sub > 1) {
+          const cell = dot / sub;
+          const tiny = cell * 0.72;
+          for (let a = 0; a < sub; a++)
+            for (let b = 0; b < sub; b++)
+              rects.push(
+                <rect
+                  key={`${i}-${r}-${c}-${a}-${b}`}
+                  x={col * step + b * cell}
+                  y={r * step + a * cell}
+                  width={tiny}
+                  height={tiny}
+                  fill={on ? color : ghost}
+                  style={style}
+                />,
+              );
+          continue;
+        }
         rects.push(
           <rect
             key={`${i}-${r}-${c}`}
@@ -101,11 +124,7 @@ export function DotText({
             width={dot}
             height={dot}
             fill={on ? color : ghost}
-            style={
-              animate && on
-                ? { animationDelay: `${Math.round((col / totalCols) * 400)}ms` }
-                : undefined
-            }
+            style={style}
           />,
         );
       }

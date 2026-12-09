@@ -95,49 +95,49 @@ Dot-matrix is used **only for short words** (HALO, CALLIOPE, SELENE, $1,240, 41%
 
 ## 7. Screens
 
-### 7.1 Landing page (laptop first, also mobile)
-```
-┌───────────────────────────────────────────────────────────────┐
-│  Talk, borrow and protect stocks 24/7 on Base. │ Watch demo ›   ✕ │ ← announcement bar (gray-50, thin border)
-├───────────────────────────────────────────────────────────────┤
-│ ●HALO      How it works  Agents  Guardrails  ENS      [Launch app ›] │
-│                                                               │
-│ ▌▌▌▌▌▌▌▌▌▌▌▌  (voice-market wave, left)    (wave, right) ▌▌▌▌▌▌▌ │
-│                    ▪▪ ▪ ▪  ▪▪▪  ▪▪▪                            │
-│                    H A L O   ← dot-matrix, blue               │
-│              ┌───────────────────────────┐                     │
-│              │ TWO AGENTS IN YOUR EAR    │ ← blue sticker, −2° │
-│              └───────────────────────────┘                     │
-│   Grow, borrow against and protect your stocks, by voice.     │
-│   Calliope proposes · Selene decides · You approve            │
-│        [ Launch app ]   [ Watch demo ↗ ]                       │
-│                                                               │
-│   Built with:  Base · ENS · Coinbase Tokenized Stocks ·       │
-│                Groq · OpenRouter        (text only, gray)     │
-│                                                               │
-│   ●────────●────────◉────────○────────○   (how it works)      │
-│  Calliope   Selene    You     Calliope    ENS                 │ ← bold ink label
-│  proposes   decides   approve executes    records             │ ← gray caption
-└───────────────────────────────────────────────────────────────┘
-```
-Details taken from the reference:
-- **Announcement bar** above the nav: one sentence + a blue "Watch demo ›" link + close ✕.
-- **Nav:** logo left, centred links (with ▾ for dropdown menus where needed), blue pill CTA right with ›.
-- **Hero wave** sits *behind* the title and fades to white in the centre so the text stays readable; bars are blue → lavender with faint mint/amber tick lines above and below, and one deeper "dip" on the left like a price drop.
-- **Subtitle** in gray, one key value in blue (e.g. "**2 agents** · **3 signatures** · every decision on ENS").
-- **Two pill CTAs** side by side: blue primary + gray secondary with ↗.
-- **"Built with" row** as a slowly scrolling marquee with faded edges (like the Partners row), text-only names.
-- **Dot stepper with labels:** filled blue dots for done steps, the current step has a soft blue halo, future steps are hollow gray; under each dot a bold label and a gray caption. On scroll it advances.
+### 7.1 Landing page: intro + scroll story (laptop first, then phone)
 
-Sections below the hero:
-1. **How it works**: the 5-step dot stepper; scrolling fills each dot and shows a sample line from each agent.
-2. **Meet the agents**: two cards (CALLIOPE / SELENE in dot-matrix), role, AI provider, ENS name chip, live status.
-3. **Talk anywhere**: phone, laptop, earbuds with the controls table as three small cards.
-4. **Borrow without selling**: a dot gauge animating 20% → 48% → 41% with the agents' lines.
-5. **Rules they can't break**: three layers (Selene, your signature, the contract) + "Pause an agent everywhere" kill switch.
-6. **Every decision on-chain**: an animated ENS tree `d42.alice.halo.eth → calliope / selene / you / tx`.
-7. **Market clock**: open/close in your time zone.
-8. **FAQ** + footer: "Testnet build on Base Sepolia. Real prices, real USDC and Morpho; testnet stock tokens. Coinbase tokenized stocks are only available to persons in eligible jurisdictions outside of the U.S. Not financial advice."
+Reference: a full-screen **dot-matrix title over a halftone "halo" of dots** (NOMAD style), recoloured to the hackathon
+site's **Base blue + white**. The halo ring *is* our logo, so the hero literally shows the product name.
+
+**Hero (100vh, Base blue `#0000ff`)**
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│ ◉ HALO.                         How it works   Agents   Stocks   GitHub   │  nav: white, thin
+│                                                                          │
+│                ·  · ·:::::::::::::::::::· ·                              │
+│            · ::::::::::::::::::::::::::::::::: ·     ← halftone HALO ring │
+│          ::::::                         ::::::::        (canvas, white→   │
+│         ::::     ▪▪ ▪ ▪   ▪▪▪   ▪     ▪▪▪   ::::         lavender dots,   │
+│         ::::     H  A  L  O  .  ← dot-matrix ::::        breathes, drifts  │
+│          ::::    ───────────────────────  ::::           with the cursor)  │
+│            ::::   Two agents in your ear.  ::::                           │
+│              ::  Calliope proposes. Selene checks. You approve.          │
+│                 [ Talk to Calliope → ]  [ See a decision → ]             │
+│                          Open the app                                    │
+│                               │  ← scroll cue line                       │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+- Title: `DotText` with **sub-dots** (each pixel = 3×3 tiny squares → the fine NOMAD texture), white, ~720px wide on laptop.
+- The ring pulses like a voice level; dots near the cursor brighten. Reduced motion → static ring.
+- Buttons: white outline pills (transparent fill, 1px white border, → arrow), hover fills white with blue text.
+
+**Scroll sections (white background, blue type; each reveals on scroll)**
+| # | Section | Laptop layout | Content |
+|---|---|---|---|
+| 1 | **Problem → promise** | one big line, words light up blue as you scroll | "Stocks move while you sleep. Apps make you watch charts. HALO talks to you instead." |
+| 2 | **How it works** | **sticky** phone mock on the left, 5 steps on the right; the chat in the phone advances with the step | Hey Calliope → Calliope proposes → Selene checks (amends $0.50→$0.45) → You approve (double-tap / "confirm 47") → Vault executes + ENS records |
+| 3 | **Meet the agents** | two big cards side by side | CALLIOPE (Groq) / SELENE (OpenRouter), roles, ENS names `calliope.halo.eth` `selene.halo.eth`, what each can't do |
+| 4 | **Real stocks, live** | live ticker marquee + 13-stock grid | live Coinbase NAV from `/api/stocks` (icons, price, change, Morpho badge) |
+| 5 | **Borrow without selling** | left text, right animated LTV dot gauge | Morpho Blue, 77% liquidation line, Selene protects at 60%, voice alert |
+| 6 | **Rules they can't break** | 3 columns | Selene's checks · your signature · the vault contract (3-signature rule, 24h delay to loosen, pause) |
+| 7 | **Every decision on chain** | ENS tree drawn line by line | the real `d1.demo7612.halo.eth` → calliope / selene / you / tx records |
+| 8 | **Talk anywhere** | 3 cards | phone, laptop, earbuds (taps) |
+| 9 | **Built with + CTA** | blue band | Base · Coinbase Tokenized Stocks · Morpho · ENS · Base Verify · Groq · OpenRouter; big "Talk to Calliope" |
+| — | Footer | | testnet note + required disclaimer |
+
+**Laptop vs phone:** max content width 1200px, 12-column grid, sections 2-column ≥1024px; on phones everything stacks,
+the sticky phone mock becomes inline cards, title scales to 100% width, hero ring shrinks with the viewport.
 
 ### 7.2 Onboarding (mobile, 6 steps, dot stepper on top)
 1. **Welcome:** HALO type-on animation → "Start".

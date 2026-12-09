@@ -1,38 +1,261 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { DotText } from "@/components/dot-text";
+import { EnsTree } from "@/components/landing/ens-tree";
+import { HaloField } from "@/components/landing/halo-field";
+import { HowItWorks } from "@/components/landing/how-it-works";
+import { LiveStocks } from "@/components/landing/live-stocks";
+import { LtvGauge } from "@/components/landing/ltv-gauge";
+import { Reveal, ScrollWords } from "@/components/landing/reveal";
+import { DISCLAIMER } from "@/lib/stocks";
 
-// Step 1: app shell. The Listen screen (agents, voice, 3D) replaces this in the next steps.
+const GITHUB = "https://github.com/Suganthan96/halo";
+
+function Kicker({ n, children }: { n: string; children: React.ReactNode }) {
+  return (
+    <p className="font-mono text-xs uppercase tracking-widest text-blue">
+      {n} · {children}
+    </p>
+  );
+}
+
+function H2({ children }: { children: React.ReactNode }) {
+  return <h2 className="mt-3 font-sticker text-4xl font-extrabold leading-[1.05] tracking-tight text-ink sm:text-5xl lg:text-6xl">{children}</h2>;
+}
+
+function Pill({ href, children, solid }: { href: string; children: React.ReactNode; solid?: boolean }) {
+  return (
+    <Link
+      href={href}
+      className={`inline-flex h-12 items-center gap-2 rounded-full border px-6 text-base transition-colors ${
+        solid ? "border-white bg-white text-blue hover:bg-lavender" : "border-white/70 text-white hover:bg-white hover:text-blue"
+      }`}
+    >
+      {children} <span aria-hidden>→</span>
+    </Link>
+  );
+}
+
 export default function Home() {
   return (
-    <main className="flex w-full flex-1 flex-col items-center justify-center gap-8 px-6 py-16 text-center">
-      <span className="rounded-full border border-gray-100 px-3 py-1 font-mono text-xs text-gray-500">
-        TESTNET · Base Sepolia
-      </span>
+    <main className="w-full">
+      {/* ── Hero ─────────────────────────────────────────── */}
+      <section className="relative flex min-h-[100svh] flex-col overflow-hidden bg-blue text-white">
+        <HaloField className="absolute inset-0 h-full w-full" />
+        <nav className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 lg:px-8">
+          <Link href="/" className="flex items-center gap-2 font-mono text-lg tracking-tight">
+            <span className="inline-block h-4 w-4 rounded-full border-[3px] border-white" />
+            HALO<span className="text-blue-300">.</span>
+          </Link>
+          <div className="flex items-center gap-5 text-sm sm:gap-8">
+            <a href="#how" className="hidden hover:underline sm:inline">How it works</a>
+            <a href="#agents" className="hidden hover:underline md:inline">Agents</a>
+            <a href="#stocks" className="hidden hover:underline md:inline">Stocks</a>
+            <a href={GITHUB} target="_blank" rel="noreferrer" className="hidden hover:underline sm:inline">GitHub</a>
+            <Link href="/app" className="rounded-full bg-white px-4 py-2 text-blue hover:bg-lavender">Open app</Link>
+          </div>
+        </nav>
 
-      <DotText text="HALO" dot={14} gap={4} animate ghost="var(--blue-50)" />
+        <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-5 pb-24 text-center">
+          <span className="mb-8 rounded-full border border-white/40 px-3 py-1 font-mono text-[11px] uppercase tracking-widest text-white/80">
+            Base · Stocks Maxxing Season · Agentic Stock Finance
+          </span>
+          <div className="w-[min(88vw,640px)]">
+            <DotText text="HALO" dot={24} gap={5} sub={3} color="#ffffff" animate />
+          </div>
+          <div className="mt-8 h-px w-[min(88vw,640px)] bg-white/80" />
+          <h1 className="mt-8 font-sticker text-3xl font-bold tracking-tight sm:text-5xl">Two agents in your ear.</h1>
+          <p className="mt-5 max-w-2xl text-balance text-lg text-white/80 sm:text-xl">
+            Calliope proposes. Selene checks. You approve. Grow, borrow against and protect real tokenized stocks on Base, by voice.
+          </p>
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+            <Pill href="/app" solid>Talk to Calliope</Pill>
+            <Pill href="#how">See a decision</Pill>
+          </div>
+          <a href="#stocks" className="mt-6 text-sm text-white/70 underline-offset-4 hover:underline">Live stock prices</a>
+        </div>
+        <div className="absolute bottom-6 left-1/2 z-10 h-12 w-px -translate-x-1/2 animate-[scroll-cue_2.2s_ease-in-out_infinite] bg-white/70" />
+      </section>
 
-      <div className="sticker max-w-full bg-blue px-5 py-2 text-balance font-sticker text-2xl font-black uppercase tracking-tight text-white sm:text-4xl">
-        Two agents in your ear
-      </div>
+      {/* ── 1. Problem → promise ─────────────────────────── */}
+      <ScrollWords text="Stocks move while you sleep. Apps make you stare at charts. HALO talks to you instead, and nothing moves without your yes." />
 
-      <p className="max-w-xl text-lg text-gray-500 sm:text-xl">
-        Grow, borrow against and protect your stocks, by voice.
-        <br />
-        <span className="text-blue">Calliope</span> proposes ·{" "}
-        <span className="text-blue">Selene</span> decides · You approve
-      </p>
+      {/* ── 2. How it works ──────────────────────────────── */}
+      <section id="how" className="pt-10">
+        <div className="mx-auto max-w-6xl px-5 lg:px-8">
+          <Reveal>
+            <Kicker n="01">How it works</Kicker>
+            <H2>One sentence in. One safe trade out.</H2>
+          </Reveal>
+        </div>
+        <div className="mt-10 lg:mt-0">
+          <HowItWorks />
+        </div>
+      </section>
 
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        <Link
-          href="/app"
-          className="flex h-14 items-center rounded-full bg-blue px-8 text-lg font-medium text-white transition-colors hover:bg-blue-press"
-        >
-          Launch app
-        </Link>
-        <button className="h-14 rounded-full bg-gray-100 px-8 text-lg font-medium text-ink transition-colors hover:bg-lavender">
-          Watch demo ↗
-        </button>
-      </div>
+      {/* ── 3. Agents ────────────────────────────────────── */}
+      <section id="agents" className="mx-auto max-w-6xl px-5 py-24 lg:px-8 lg:py-32">
+        <Reveal>
+          <Kicker n="02">Meet the agents</Kicker>
+          <H2>One talks. One says no.</H2>
+        </Reveal>
+        <div className="mt-12 grid gap-5 lg:grid-cols-2">
+          {[
+            {
+              name: "CALLIOPE",
+              ens: "calliope.halo.eth",
+              model: "Groq · gpt-oss-120b",
+              role: "Your voice. Reads your vault, live prices and rules, and proposes one clear move. Sends the transaction.",
+              cant: "Can’t sign a plan alone. Can’t touch your keys.",
+              cls: "bg-blue text-white",
+            },
+            {
+              name: "SELENE",
+              ens: "selene.halo.eth",
+              model: "OpenRouter · free models",
+              role: "Your guardian. Runs every rule in code, cuts or refuses risky plans, and signs only what passes.",
+              cant: "Can only make a plan safer, never bigger.",
+              cls: "bg-lavender text-blue",
+            },
+          ].map((a, i) => (
+            <Reveal key={a.name} delay={i * 120}>
+              <article className={`flex h-full flex-col rounded-[2rem] p-8 lg:p-10 ${a.cls}`}>
+                <div className="w-[min(100%,320px)]">
+                  <DotText text={a.name} dot={7} gap={2} color="currentColor" />
+                </div>
+                <p className="mt-6 font-mono text-xs opacity-80">{a.ens} · {a.model}</p>
+                <p className="mt-4 text-xl leading-snug">{a.role}</p>
+                <p className="mt-auto pt-8 text-sm opacity-75">✕ {a.cant}</p>
+              </article>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* ── 4. Live stocks ───────────────────────────────── */}
+      <section id="stocks" className="py-24 lg:py-32">
+        <div className="mx-auto max-w-6xl px-5 lg:px-8">
+          <Reveal>
+            <Kicker n="03">Real stocks, live</Kicker>
+            <H2>Coinbase tokenized stocks, priced right now.</H2>
+            <p className="mt-4 max-w-2xl text-lg text-gray-500">
+              Live Chainlink NAV from Base mainnet, mirrored to Base Sepolia with the real timestamp. When the market is closed,
+              prices hold, and Selene won’t trade on a stale one.
+            </p>
+          </Reveal>
+        </div>
+        <div className="mt-10">
+          <Suspense fallback={<p className="text-center font-mono text-xs text-gray-500">Loading live prices…</p>}>
+            <LiveStocks />
+          </Suspense>
+        </div>
+      </section>
+
+      {/* ── 5. Borrow ────────────────────────────────────── */}
+      <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-24 lg:grid-cols-2 lg:px-8 lg:py-32">
+        <Reveal>
+          <Kicker n="04">Borrow without selling</Kicker>
+          <H2>Cash from your stocks. A voice when it gets risky.</H2>
+          <p className="mt-5 text-lg text-gray-500">
+            Borrow real USDC on <b className="text-ink">Morpho Blue</b> against NVDA, AAPL, GOOGL, META or SPCX. Selene watches your
+            loan level and speaks up before Morpho’s 77% line. Say “protect my loan” and she sells just enough to repay, in one
+            transaction. Borrowing unlocks once you verify with X through <b className="text-ink">Base Verify</b>.
+          </p>
+        </Reveal>
+        <Reveal delay={150}>
+          <LtvGauge />
+        </Reveal>
+      </section>
+
+      {/* ── 6. Rules ─────────────────────────────────────── */}
+      <section className="bg-blue-50 py-24 lg:py-32">
+        <div className="mx-auto max-w-6xl px-5 lg:px-8">
+          <Reveal>
+            <Kicker n="05">Rules they can’t break</Kicker>
+            <H2>Three signatures, or nothing moves.</H2>
+          </Reveal>
+          <div className="mt-12 grid gap-5 md:grid-cols-3">
+            {[
+              ["Selene’s checks", "Trade, daily and per-stock limits, cash, fresh price, loan level, Morpho liquidity. Written in code, not prompts."],
+              ["Your signature", "Your device signs the exact plan. Bigger amounts need you, not just the quick-approve key."],
+              ["The vault contract", "Re-checks everything on chain. Loosening a rule waits 24 hours. A guardian can pause both agents instantly."],
+            ].map(([t, b], i) => (
+              <Reveal key={t} delay={i * 120}>
+                <div className="h-full rounded-[2rem] bg-white p-8">
+                  <span className="font-mono text-5xl text-blue">{i + 1}</span>
+                  <h3 className="mt-4 font-sticker text-2xl font-extrabold tracking-tight">{t}</h3>
+                  <p className="mt-3 text-gray-500">{b}</p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── 7. ENS ───────────────────────────────────────── */}
+      <section className="mx-auto max-w-6xl px-5 py-24 lg:px-8 lg:py-32">
+        <Reveal>
+          <Kicker n="06">Every decision on chain</Kicker>
+          <H2>Your history is a set of names nobody can edit.</H2>
+          <p className="mt-4 max-w-2xl text-lg text-gray-500">
+            Each approved plan becomes an ENS-style name under yours, with who proposed, what Selene decided, how you approved and
+            what happened. This one is real, read live from Base Sepolia:
+          </p>
+        </Reveal>
+        <div className="mt-12">
+          <Suspense fallback={<p className="text-center font-mono text-xs text-gray-500">Reading Base Sepolia…</p>}>
+            <EnsTree />
+          </Suspense>
+        </div>
+      </section>
+
+      {/* ── 8. Talk anywhere ─────────────────────────────── */}
+      <section className="mx-auto max-w-6xl px-5 pb-24 lg:px-8 lg:pb-32">
+        <Reveal>
+          <Kicker n="07">Talk anywhere</Kicker>
+          <H2>Phone, laptop or earbuds.</H2>
+        </Reveal>
+        <div className="mt-12 grid gap-5 md:grid-cols-3">
+          {[
+            ["Phone", "Install HALO as an app. Tap the ring and talk."],
+            ["Laptop", "Same agents, same vault, in the browser. Type when you can’t speak."],
+            ["Earbuds", "“Hey Calliope.” Double-tap to approve. Alerts and the market bell come straight to your ear."],
+          ].map(([t, b], i) => (
+            <Reveal key={t} delay={i * 120}>
+              <div className="h-full rounded-[2rem] border border-gray-100 p-8">
+                <h3 className="font-sticker text-2xl font-extrabold tracking-tight">{t}</h3>
+                <p className="mt-3 text-gray-500">{b}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* ── 9. Built with + CTA ──────────────────────────── */}
+      <section className="relative overflow-hidden bg-blue py-24 text-white lg:py-32">
+        <div className="mx-auto max-w-6xl px-5 text-center lg:px-8">
+          <Reveal>
+            <p className="font-mono text-xs uppercase tracking-widest text-white/70">Built with</p>
+            <p className="mx-auto mt-4 max-w-3xl text-balance text-xl text-white/90">
+              Base · Coinbase Tokenized Stocks · Morpho Blue · Circle USDC · ENS · Base Verify · Builder Codes · Groq · OpenRouter
+            </p>
+            <div className="mx-auto mt-14 w-[min(80vw,520px)]">
+              <DotText text="SAY HEY" dot={12} gap={3} sub={3} color="#ffffff" />
+            </div>
+            <div className="mt-10 flex flex-wrap justify-center gap-3">
+              <Pill href="/app" solid>Talk to Calliope</Pill>
+              <Pill href={GITHUB}>Read the code</Pill>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      <footer className="mx-auto max-w-6xl px-5 py-10 text-sm text-gray-500 lg:px-8">
+        <p>
+          Testnet build on Base Sepolia. Real: Circle USDC, Morpho Blue, Base Verify and live Coinbase prices. Testnet-only: the
+          stock tokens (Coinbase’s exist only on Base mainnet). {DISCLAIMER} Not financial advice.
+        </p>
+      </footer>
     </main>
   );
 }
