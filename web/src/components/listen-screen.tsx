@@ -1,0 +1,332 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { HaloRing, type RingMode } from "@/components/halo-ring";
+import { DotText } from "@/components/dot-text";
+import { WakeRecognizer, speechSupported } from "@/lib/voice/recognizer";
+import { speak, stopSpeaking } from "@/lib/voice/tts";
+import { EarbudTaps, type Tap } from "@/lib/voice/earbuds";
+import { MicLevel } from "@/lib/voice/mic-level";
+import { newCode, readDecision } from "@/lib/approval";
+import type { AgentName, Proposal, TalkResponse } from "@/lib/types";
+
+type Msg = { id: number; who: AgentName | "you"; text: string };
+type Pending = Proposal & { code: number; expiresAt: number };
+
+const APPROVAL_MS = 120_000;
+let msgId = 0;
+
+export function ListenScreen() {
+  const [started, setStarted] = useState(false);
+  const [mode, setMode] = useState<RingMode>("off");
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [interim, setInterim] = useState("");
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [earbuds, setEarbuds] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [now, setNow] = useState(0);
+  const [preview, setPreview] = useState(false);
+
+  const rec = useRef<WakeRecognizer | null>(null);
+  const taps = useRef<EarbudTaps | null>(null);
+  const mic = useRef<MicLevel | null>(null);
+  const pendingRef = useRef<Pending | null>(null);
+  const lastSpoken = useRef<{ agent: AgentName; text: string } | null>(null);
+  const busy = useRef(false);
+
+  /** Keep the ref and the state in step (the ref is read inside voice callbacks). */
+  const updatePending = (p: Pending | null) => {
+    pendingRef.current = p;
+    setPending(p);
+  };
+
+  const getLevel = useCallback(() => mic.current?.level() ?? 0, []);
+
+  const add = (who: Msg["who"], text: string) =>
+    setMsgs((m) => [...m.slice(-30), { id: ++msgId, who, text }]);
+
+  const flash = (t: string) => {
+    setToast(t);
+    setTimeout(() => setToast(null), 3500);
+  };
+
+  /** Speak one agent line: pause listening so the agent doesn't hear itself. */
+  const say = useCallback(async (agent: AgentName, text: string) => {
+    lastSpoken.current = { agent, text };
+    add(agent, text);
+    rec.current?.pause();
+    setMode(agent);
+    await speak(agent, text);
+    setMode("idle");
+    rec.current?.resume();
+  }, []);
+
+  const decide = useCallback(
+    async (approve: boolean, how: string) => {
+      const p = pendingRef.current;
+      if (!p) return;
+      updatePending(null);
+      if (approve) {
+        add("you", `Approved (${how})`);
+        flash("Approved · execution connects to your vault in a later step");
+        await say("calliope", `Approved. ${p.headline.toLowerCase().replace("$", "")} is queued.`);
+      } else {
+        add("you", `Rejected (${how})`);
+        await say("selene", "Okay, nothing happens.");
+      }
+    },
+    [say],
+  );
+
+  const onTap = useCallback(
+    (t: Tap) => {
+      if (t === "double" && pendingRef.current) return void decide(true, "double tap");
+      if (t === "triple" && pendingRef.current) return void decide(false, "triple tap");
+      if (t === "single") {
+        if (window.speechSynthesis?.speaking) stopSpeaking();
+        else if (lastSpoken.current) void say(lastSpoken.current.agent, lastSpoken.current.text);
+      }
+    },
+    [decide, say],
+  );
+
+  const handleCommand = useCallback(
+    async (text: string) => {
+      if (busy.current) return;
+      // While a proposal is waiting, phrases are read as decisions first.
+      if (pendingRef.current) {
+        const d = readDecision(text);
+        if (d?.kind === "reject") return void decide(false, "voice");
+        if (d?.kind === "approve") {
+          if (d.code === pendingRef.current.code) return void decide(true, `said "confirm ${d.code}"`);
+          return void say("selene", `That code doesn't match. Say confirm ${pendingRef.current.code}.`);
+        }
+      }
+      busy.current = true;
+      setInterim("");
+      add("you", text);
+      setMode("thinking");
+      try {
+        const res = await fetch("/api/talk", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ text }),
+        });
+        const data = (await res.json()) as TalkResponse;
+        setPreview(Boolean(data.preview));
+        for (const turn of data.turns) await say(turn.agent, turn.text);
+        if (data.proposal) {
+          const code = newCode();
+          updatePending({ ...data.proposal, code, expiresAt: Date.now() + APPROVAL_MS });
+          await say(
+            "selene",
+            data.proposal.needsPasskey
+              ? "This one is over your limit, so approve it with Face ID."
+              : `To approve, double-tap, press approve, or say confirm ${code}.`,
+          );
+        }
+      } catch {
+        setError("Couldn't reach the agents. Check your connection.");
+        setMode("idle");
+      } finally {
+        busy.current = false;
+      }
+    },
+    [decide, say],
+  );
+
+  const start = async () => {
+    setError(null);
+    setStarted(true);
+    setMode("idle");
+    const withTimeout = <T,>(p: Promise<T>, ms: number, fallback: T) =>
+      Promise.race([p, new Promise<T>((r) => setTimeout(() => r(fallback), ms))]);
+
+    // Mic level (for the ring), earbud taps and wake word start side by side; none can block the others.
+    mic.current = new MicLevel();
+    const micOk = withTimeout(
+      mic.current.start().then(() => true, () => false),
+      4000,
+      false,
+    );
+    taps.current = new EarbudTaps(onTap);
+    const tapsOk = withTimeout(taps.current.start(), 3000, false);
+
+    if (speechSupported()) {
+      rec.current = new WakeRecognizer({
+        onWake: () => setMode("hearing"),
+        onInterim: (t) => setInterim(t),
+        onCommand: (t) => void handleCommand(t),
+        onPhrase: (t) => {
+          if (pendingRef.current) void handleCommand(t);
+        },
+        onError: (m) => setError(m),
+      });
+      rec.current.start();
+    } else {
+      setError("Voice input needs Chrome, Edge or Safari. You can type below.");
+    }
+
+    const [m, t] = await Promise.all([micOk, tapsOk]);
+    setEarbuds(t);
+    if (!m) setError('Microphone permission is needed to hear "Hey Calliope". You can still type below.');
+    await say("calliope", "Hi, I'm Calliope. I find ideas and propose moves.");
+    await say("selene", "And I'm Selene. I check every idea before it touches your money.");
+  };
+
+  useEffect(() => {
+    if (!pending) return;
+    const id = setInterval(() => {
+      setNow(Date.now());
+      if (pendingRef.current && Date.now() > pendingRef.current.expiresAt) {
+        updatePending(null);
+        add("selene", "The proposal expired, so nothing happened.");
+      }
+    }, 500);
+    return () => clearInterval(id);
+  }, [pending]);
+
+  useEffect(
+    () => () => {
+      rec.current?.stop();
+      taps.current?.stop();
+      mic.current?.stop();
+      stopSpeaking();
+    },
+    [],
+  );
+
+  const secondsLeft = pending ? Math.max(0, Math.ceil((pending.expiresAt - now) / 1000)) : 0;
+  const statusText =
+    mode === "hearing"
+      ? "LISTENING"
+      : mode === "thinking"
+        ? "THINKING"
+        : mode === "calliope"
+          ? "CALLIOPE"
+          : mode === "selene"
+            ? "SELENE"
+            : started
+              ? "READY"
+              : "HALO";
+
+  return (
+    <div className="mx-auto flex w-full max-w-xl flex-1 flex-col px-5 pb-6 pt-4">
+      <header className="flex items-center justify-between">
+        <DotText text="HALO" dot={4} gap={1} />
+        <div className="flex items-center gap-2 font-mono text-xs">
+          {preview && <span className="rounded-full bg-lavender px-2 py-1 text-blue">PREVIEW AGENTS</span>}
+          <span className="rounded-full border border-gray-100 px-2 py-1 text-gray-500">
+            {earbuds ? "🎧 Taps on" : "🎧 Taps off"}
+          </span>
+        </div>
+      </header>
+
+      <section className="mt-6 flex flex-col items-center gap-3">
+        <HaloRing mode={mode} getLevel={getLevel} size={260} />
+        <DotText text={statusText} dot={5} gap={1.5} color={mode === "selene" ? "var(--blue-300)" : "var(--blue)"} />
+        <p className="h-6 text-center text-gray-500">
+          {interim
+            ? `“${interim}”`
+            : started
+              ? 'Say "Hey Calliope…"'
+              : "Tap start, then talk to Calliope"}
+        </p>
+        {!started && (
+          <button
+            onClick={start}
+            className="mt-2 h-14 rounded-full bg-blue px-10 text-lg font-medium text-white transition-colors hover:bg-blue-press"
+          >
+            Start listening
+          </button>
+        )}
+        {error && <p className="text-center text-sm text-danger">{error}</p>}
+      </section>
+
+      <section aria-live="polite" className="mt-6 flex flex-1 flex-col gap-2">
+        {msgs.map((m) => (
+          <div
+            key={m.id}
+            className={
+              m.who === "calliope"
+                ? "max-w-[85%] self-start rounded-3xl rounded-tl-md bg-blue px-4 py-3 text-white"
+                : m.who === "selene"
+                  ? "ml-6 max-w-[85%] self-start rounded-3xl rounded-tl-md bg-lavender px-4 py-3 text-blue"
+                  : "max-w-[80%] self-end rounded-3xl rounded-tr-md bg-gray-100 px-4 py-3 text-ink"
+            }
+          >
+            <span className="mr-2 font-mono text-[11px] uppercase opacity-70">
+              {m.who === "you" ? "You" : m.who}
+            </span>
+            {m.text}
+          </div>
+        ))}
+      </section>
+
+      {pending && (
+        <section className="sticky bottom-3 mt-4 rounded-3xl border border-gray-100 bg-white p-5 shadow-[0_8px_30px_rgba(0,0,255,0.08)]">
+          <div className="flex items-center justify-between font-mono text-xs text-gray-500">
+            <span>PROPOSAL · Selene agrees</span>
+            <span>{Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, "0")}</span>
+          </div>
+          <div className="mt-3">
+            <DotText text={pending.headline} dot={5} gap={1.5} />
+          </div>
+          <p className="mt-3 text-sm text-ink">{pending.reason}</p>
+          <dl className="mt-3 grid grid-cols-1 gap-1 font-mono text-xs sm:grid-cols-3">
+            {pending.facts.map((f) => (
+              <div key={f.label} className="rounded-xl bg-blue-50 px-3 py-2">
+                <dt className="text-gray-500">{f.label}</dt>
+                <dd className="text-blue">{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-3 text-center text-sm text-gray-500">
+            Double-tap, or say <span className="font-semibold text-blue">“confirm {pending.code}”</span>
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <button
+              onClick={() => decide(true, "button")}
+              className="h-14 rounded-full bg-blue text-lg font-medium text-white hover:bg-blue-press"
+            >
+              ✓ Approve
+            </button>
+            <button
+              onClick={() => decide(false, "button")}
+              className="h-14 rounded-full bg-gray-100 text-lg font-medium text-ink hover:bg-lavender"
+            >
+              ✕ Reject
+            </button>
+          </div>
+        </section>
+      )}
+
+      {started && (
+        <form
+          className="mt-4 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (typed.trim()) void handleCommand(typed.trim());
+            setTyped("");
+          }}
+        >
+          <input
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            placeholder="Or type to Calliope…"
+            className="h-12 flex-1 rounded-full border border-gray-100 px-5 outline-none focus:border-blue"
+          />
+          <button className="h-12 rounded-full bg-blue px-5 text-white">Send</button>
+        </form>
+      )}
+
+      {toast && (
+        <div className="fixed inset-x-0 bottom-6 mx-auto w-fit rounded-full bg-ink px-5 py-3 text-sm text-white">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}

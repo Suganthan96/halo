@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { DotText } from "@/components/dot-text";
 
 // Step 1: app shell. The Listen screen (agents, voice, 3D) replaces this in the next steps.
@@ -22,9 +23,12 @@ export default function Home() {
       </p>
 
       <div className="flex flex-wrap items-center justify-center gap-3">
-        <button className="h-14 rounded-full bg-blue px-8 text-lg font-medium text-white transition-colors hover:bg-blue-press">
+        <Link
+          href="/app"
+          className="flex h-14 items-center rounded-full bg-blue px-8 text-lg font-medium text-white transition-colors hover:bg-blue-press"
+        >
           Launch app
-        </button>
+        </Link>
         <button className="h-14 rounded-full bg-gray-100 px-8 text-lg font-medium text-ink transition-colors hover:bg-lavender">
           Watch demo ↗
         </button>

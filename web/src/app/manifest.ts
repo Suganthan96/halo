@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "HALO",
     description:
       "Two AI agents in your ear that grow, borrow against and protect your stocks on Base.",
-    start_url: "/",
+    start_url: "/app",
     display: "standalone",
     background_color: "#ffffff",
     theme_color: "#0000ff",
