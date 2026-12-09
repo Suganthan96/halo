@@ -76,7 +76,7 @@ export default function Home() {
           </div>
         </div>
         {/* Voice → chart band: you speak, a stock moves (real NVDA NAV history) */}
-        <div className="relative h-[clamp(150px,30vh,300px)] w-full shrink-0">
+        <div className="relative h-[clamp(180px,38vh,400px)] w-full shrink-0">
           <Suspense fallback={<VoiceChart points={[]} />}>
             <HeroChart />
           </Suspense>

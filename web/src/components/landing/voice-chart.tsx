@@ -17,8 +17,8 @@ const VOICE_END = 0.32; // pure voice up to here
 const CHART_START = 0.58; // pure chart from here
 const LINE_FROM = 0.22; // the price line is mapped across [LINE_FROM, LINE_TO]
 const LINE_TO = 0.9;
-const LO = 0.14; // chart height range inside the band (bottom → top)
-const HI = 0.8;
+const LO = 0.08; // chart height range inside the band (bottom → top)
+const HI = 0.9;
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (a: number, b: number, x: number) => {
@@ -106,7 +106,7 @@ export function VoiceChart({ points, symbol = "NVDA", price, changePct }: Props)
         // Voice: layered noise per column, shaped by the speech envelope.
         const n =
           Math.abs(Math.sin(c * 0.9 + now * 7.1) * 0.5 + Math.sin(c * 0.37 - now * 4.3) * 0.32 + Math.sin(c * 2.3 + now * 11) * 0.18);
-        let vH = (0.08 + env * (0.25 + 0.6 * n)) * (1 - x * 0.8);
+        let vH = (0.1 + env * (0.3 + 0.75 * n)) * (1 - x * 0.55);
         // Chart: the real price line (flat at mid-height if there's no data).
         let cH = L ? L.at(x) : 0;
 
@@ -138,7 +138,7 @@ export function VoiceChart({ points, symbol = "NVDA", price, changePct }: Props)
             ch = Math.max(Math.exp(-k * k), y < cH ? 0.16 + 0.12 * (y / cH) : 0);
           }
           let I = Math.max(wv * bar, wc * ch) + glow * (L ? Math.exp(-(((y - cH) / 0.12) ** 2)) : y < vH + 0.1 ? 1 : 0) * 0.6;
-          I *= 1 - smooth(0.82, 1, y) * 0.85; // fade out toward the top of the band
+          I *= 1 - smooth(0.93, 1, y) * 0.6; // fade out toward the top of the band
           if (I < 0.07) continue;
           const size = s * (0.34 + 0.38 * Math.min(1, I));
           const a = Math.min(1, 0.18 + I * 0.85);
