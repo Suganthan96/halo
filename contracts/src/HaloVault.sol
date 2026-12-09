@@ -8,7 +8,7 @@ import {SignatureChecker} from "@openzeppelin/contracts/utils/cryptography/Signa
 import {Initializable} from "@openzeppelin/contracts/proxy/utils/Initializable.sol";
 import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/ReentrancyGuardTransient.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
-import {HaloNames} from "./HaloNames.sol";
+import {HaloBasenames} from "./HaloBasenames.sol";
 import {StockMarket} from "./StockMarket.sol";
 import {IMorpho, MarketParams, MorphoLib} from "./interfaces/IMorpho.sol";
 import {HaloVaultFactory} from "./HaloVaultFactory.sol";
@@ -20,7 +20,7 @@ import {HaloVerify} from "./HaloVerify.sol";
 ///   1. Calliope — the transaction sender,
 ///   2. Selene   — an EIP-712 signature saying she checked it,
 ///   3. You      — your device approval key, or your passkey wallet (owner) above `passkeyAboveUsd`.
-/// The vault then re-checks your rules from HaloNames, acts, and writes the decision to the ENS log.
+/// The vault then re-checks your rules from HaloBasenames, acts, and writes the decision to the ENS log.
 /// Trades go through StockMarket at the real NAV; loans are real Morpho Blue positions (USDC borrowed
 /// against stock collateral), so Morpho's own interest and liquidations apply.
 contract HaloVault is EIP712, Initializable, ReentrancyGuardTransient {
@@ -56,7 +56,7 @@ contract HaloVault is EIP712, Initializable, ReentrancyGuardTransient {
         "Plan(uint8 kind,address stock,uint256 amount,uint256 minOut,uint256 collateral,uint256 nonce,uint256 deadline,bytes32 memoHash)"
     );
 
-    HaloNames public names;
+    HaloBasenames public names;
     bytes32 public node; // alice.halo.eth
     IERC20 public usdc;
     StockMarket public market;
@@ -92,7 +92,7 @@ contract HaloVault is EIP712, Initializable, ReentrancyGuardTransient {
         _disableInitializers();
     }
 
-    function initialize(HaloNames names_, bytes32 node_, IERC20 usdc_, StockMarket market_, HaloVaultFactory factory_)
+    function initialize(HaloBasenames names_, bytes32 node_, IERC20 usdc_, StockMarket market_, HaloVaultFactory factory_)
         external
         initializer
     {
@@ -205,7 +205,7 @@ contract HaloVault is EIP712, Initializable, ReentrancyGuardTransient {
         nonReentrant
         returns (uint256 out, uint256 decisionId)
     {
-        HaloNames.Agents memory a = names.agents(node);
+        HaloBasenames.Agents memory a = names.agents(node);
         if (msg.sender != a.calliope) revert NotCalliope();
         if (names.paused(node)) revert IsPaused();
         if (block.timestamp > p.deadline) revert Expired();
@@ -216,7 +216,7 @@ contract HaloVault is EIP712, Initializable, ReentrancyGuardTransient {
         bytes32 digest = planDigest(p);
         if (!SignatureChecker.isValidSignatureNow(a.selene, digest, seleneSig)) revert SeleneDidNotSign();
 
-        HaloNames.Rules memory r = names.rules(node);
+        HaloBasenames.Rules memory r = names.rules(node);
         if (r.allowedKinds & (uint32(1) << p.kind) == 0) revert KindNotAllowed(p.kind);
 
         uint256 usd = planUsd(p);
@@ -265,7 +265,7 @@ contract HaloVault is EIP712, Initializable, ReentrancyGuardTransient {
         revert ApprovalMissing();
     }
 
-    function _spend(uint256 usd, HaloNames.Rules memory r) internal {
+    function _spend(uint256 usd, HaloBasenames.Rules memory r) internal {
         if (usd > r.maxTradeUsd) revert OverTradeLimit(usd, r.maxTradeUsd);
         uint256 d = today();
         uint256 spent = spentOnDay[d];
@@ -273,7 +273,7 @@ contract HaloVault is EIP712, Initializable, ReentrancyGuardTransient {
         spentOnDay[d] = spent + usd;
     }
 
-    function _act(Plan calldata p, HaloNames.Rules memory r, uint256 usd)
+    function _act(Plan calldata p, HaloBasenames.Rules memory r, uint256 usd)
         internal
         returns (uint256 out, string memory result)
     {
@@ -380,7 +380,7 @@ contract HaloVault is EIP712, Initializable, ReentrancyGuardTransient {
     {
         (id,) = names.recordDecision(
             node,
-            HaloNames.Decision({
+            HaloBasenames.Decision({
                 kind: _kindName(p.kind),
                 headline: m.headline,
                 calliope: m.calliope,

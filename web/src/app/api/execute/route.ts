@@ -1,5 +1,3 @@
-import { after } from "next/server";
-import { toBasename, upsertBasename } from "@/lib/basenames";
 import { decodeEventLog, isErc6492Signature, parseErc6492Signature, recoverTypedDataAddress, type Address, type Hex } from "viem";
 import { openTicket } from "@/lib/agents/agents";
 import { runChecks } from "@/lib/agents/checks";
@@ -86,7 +84,7 @@ export async function POST(req: Request) {
         if (ev.eventName === "Executed") id = Number((ev.args as { decisionId: bigint }).decisionId);
       } catch {}
     }
-    // 4. Add the tx hash to tx.d<id>.<user>.halo.eth (write-once).
+    // 4. Add the tx hash to <id>.calliope.basetest.eth (write-once).
     const attach = await calliope.writeContract({
       address: vault,
       abi: haloVaultAbi,
@@ -102,41 +100,16 @@ export async function POST(req: Request) {
       functionName: "decisionNode",
       args: [state.node, BigInt(id)],
     });
-    const txNode = await client.readContract({
-      address: dep.names,
-      abi: haloNamesAbi,
-      functionName: "namehashOf",
-      args: [dNode, "tx"],
-    });
     const [name, result] = await Promise.all([
       client.readContract({ address: dep.names, abi: haloNamesAbi, functionName: "name", args: [dNode] }),
-      client.readContract({ address: dep.names, abi: haloNamesAbi, functionName: "text", args: [txNode, "halo.result"] }),
+      client.readContract({ address: dep.names, abi: haloNamesAbi, functionName: "text", args: [dNode, "halo.result"] }),
     ]);
-    // Mirror the decision onto Basenames: d<id>.<user>.halo.basetest.eth. After the response.
-    after(async () => {
-      try {
-        const seleneNode = await client.readContract({ address: dep.names, abi: haloNamesAbi, functionName: "namehashOf", args: [dNode, "selene"] });
-        const [headline, verdict] = await Promise.all([
-          client.readContract({ address: dep.names, abi: haloNamesAbi, functionName: "text", args: [dNode, "description"] }),
-          client.readContract({ address: dep.names, abi: haloNamesAbi, functionName: "text", args: [seleneNode, "halo.verdict"] }),
-        ]);
-        await upsertBasename(toBasename(name), vault, {
-          description: headline,
-          "halo.verdict": verdict,
-          "halo.result": result,
-          "halo.txhash": hash,
-          "halo.name": name,
-        });
-      } catch (e) {
-        console.error("basename", (e as Error).message);
-      }
-    });
     return Response.json({
       ok: true,
       txHash: hash,
       explorer: explorer(hash),
       decision: { id, name, result },
-      say: { calliope: `Done. I ${result}.`, selene: `Recorded on chain as ${name.split(".")[0]}.` },
+      say: { calliope: `Done. I ${result}.`, selene: `Recorded on chain as ${name}.` },
     } satisfies ExecuteResponse);
   } catch (e) {
     const msg = (e as { shortMessage?: string }).shortMessage ?? (e as Error).message;

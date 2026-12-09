@@ -1,29 +1,30 @@
-import { namehash, zeroAddress, type Address, type Hex } from "viem";
+import { namehash, parseAbi, zeroAddress, type Address, type Hex } from "viem";
 import { client, dep } from "./chain";
 import { haloNamesAbi } from "./abi";
 import ERC8004 from "./deployments.json";
-import { basenameAddr } from "./basenames";
-import { toBasename } from "./names-href";
+import { BASENAMES } from "./basenames-const";
 
-/** Record keys HALO writes (ENSIP-5 text records + ENSIP-26 agent records + HALO's decision records). */
+/**
+ * HALO's names are real Basenames on Base Sepolia (*.basetest.eth), read live from Base's registry and L2Resolver:
+ *  - calliope.basetest.eth / selene.basetest.eth: the agents' identity (the vault checks their address records)
+ *  - alice.basetest.eth: a user's vault, with the rules the vault enforces as text records
+ *  - 33.calliope.basetest.eth: decision #33, written by the vault in the same transaction as the trade
+ */
 const KEYS = [
-  "description",
-  "url",
-  "agent-context",
-  "agent-endpoint[web]",
-  "erc8004",
-  "halo.vault",
-  "halo.kind",
-  "halo.verdict",
-  "halo.approval",
-  "halo.result",
-  "halo.plan",
-  "halo.time",
-  "halo.block",
-  "halo.txhash",
+  "description", "url", "agent-context", "agent-endpoint[web]", "erc8004",
+  "halo.kind", "halo.user", "halo.vault", "halo.owner", "halo.calliope", "halo.verdict", "halo.selene",
+  "halo.approval", "halo.approver", "halo.result", "halo.txhash", "halo.plan", "halo.time", "halo.block",
+  "halo.rules", "halo.maxTradeUsd", "halo.maxDailyUsd", "halo.passkeyAboveUsd", "halo.maxPositionPct",
+  "halo.maxLoanPct", "halo.allowed", "halo.approvalKey", "halo.agents", "halo.paused", "halo.pendingRulesAt",
 ] as const;
 
-const n = { address: dep.names, abi: haloNamesAbi } as const;
+const registryAbi = parseAbi(["function owner(bytes32) view returns (address)"]);
+const resolverAbi = parseAbi([
+  "function addr(bytes32) view returns (address)",
+  "function text(bytes32,string) view returns (string)",
+]);
+const h = { address: dep.names, abi: haloNamesAbi } as const;
+const res = { address: BASENAMES.resolver, abi: resolverAbi } as const;
 
 export type NameView = {
   name: string;
@@ -34,11 +35,12 @@ export type NameView = {
   texts: { key: string; value: string }[];
   parent?: string;
   children: string[];
-  kind: "root" | "agent" | "user" | "decision" | "decision-part" | "other";
-  /** Public Basename on Base Sepolia, when it has been created. */
-  basename?: { name: string; addr: Address };
+  kind: "agent" | "user" | "decision" | "other";
   agentKey?: "calliope" | "selene";
+  /** Owned by HALO's contract (records only HALO's rules logic can write). */
+  heldByHalo: boolean;
   user?: {
+    owner: Address;
     vault: Address;
     rules: { maxTradeUsd: number; maxDailyUsd: number; passkeyAboveUsd: number; maxPositionPct: number; maxLtvPct: number };
     agents: { calliope: Address; selene: Address; approvalKey: Address };
@@ -47,70 +49,76 @@ export type NameView = {
   };
 };
 
-/** Every name under halo.eth that HALO's registry knows: root, agents, users, decisions and their parts. */
+/** Old links (alice.halo.eth, d3.alice.halo.eth) land on the Basename. */
+export function canonicalName(raw: string) {
+  const name = raw.toLowerCase().trim().replace(/\.$/, "");
+  return name === "halo.eth" ? "calliope.basetest.eth" : name.replace(/\.halo\.eth$/, ".basetest.eth");
+}
+
 export async function readName(raw: string): Promise<NameView> {
-  const name = raw.toLowerCase().replace(/\.$/, "");
+  const name = canonicalName(raw);
   const node = namehash(name);
   const labels = name.split(".");
-  const parent = labels.length > 2 ? labels.slice(1).join(".") : undefined;
-  const [exists, owner, addr, ...texts] = await Promise.all([
-    client.readContract({ ...n, functionName: "recordExists", args: [node] }),
-    client.readContract({ ...n, functionName: "owner", args: [node] }),
-    client.readContract({ ...n, functionName: "addr", args: [node] }),
-    ...KEYS.map((k) => client.readContract({ ...n, functionName: "text", args: [node, k] })),
+  const [owner, addr, ...texts] = await Promise.all([
+    client.readContract({ address: BASENAMES.registry, abi: registryAbi, functionName: "owner", args: [node] }),
+    client.readContract({ ...res, functionName: "addr", args: [node] }).catch(() => zeroAddress),
+    ...KEYS.map((k) => client.readContract({ ...res, functionName: "text", args: [node, k] }).catch(() => "")),
   ]);
   const view: NameView = {
     name,
     node,
-    exists: exists || name === "halo.eth",
+    exists: owner !== zeroAddress,
     owner,
     addr,
     texts: KEYS.map((key, i) => ({ key, value: texts[i] as string })).filter((t) => t.value),
-    parent,
+    parent: labels.length > 3 ? labels.slice(1).join(".") : undefined,
     children: [],
     kind: "other",
+    heldByHalo: owner.toLowerCase() === dep.names.toLowerCase(),
   };
-  const bn = toBasename(name);
-  const bnAddr = bn !== name ? await basenameAddr(bn) : undefined;
-  if (bnAddr && bnAddr !== zeroAddress) view.basename = { name: bn, addr: bnAddr };
   const agents = (ERC8004 as unknown as { erc8004?: { agents: Record<string, unknown> } }).erc8004?.agents ?? {};
-  if (name === "halo.eth") {
-    view.kind = "root";
-    view.children = ["calliope.halo.eth", "selene.halo.eth"];
-  } else if (labels.length === 3 && (labels[0] === "calliope" || labels[0] === "selene")) {
+  if (labels.length === 3 && (labels[0] === "calliope" || labels[0] === "selene")) {
     view.kind = "agent";
     if (labels[0] in agents) view.agentKey = labels[0] as "calliope" | "selene";
+    if (labels[0] === "calliope") {
+      const total = Number(await client.readContract({ ...h, functionName: "decisionTotal" }));
+      view.children = Array.from({ length: Math.min(total, 50) }, (_, i) => `${total - i}.calliope.basetest.eth`);
+    }
+  } else if (labels.length === 4 && labels[1] === "calliope" && /^\d+$/.test(labels[0])) {
+    view.kind = "decision";
   } else if (labels.length === 3) {
-    const vault = await client.readContract({ ...n, functionName: "vaultOf", args: [node] });
+    const vault = await client.readContract({ ...h, functionName: "vaultOf", args: [node] });
     if (vault !== zeroAddress) {
       view.kind = "user";
-      const [rules, ag, paused, count] = await Promise.all([
-        client.readContract({ ...n, functionName: "rules", args: [node] }),
-        client.readContract({ ...n, functionName: "agents", args: [node] }),
-        client.readContract({ ...n, functionName: "paused", args: [node] }),
-        client.readContract({ ...n, functionName: "decisionCount", args: [node] }),
+      const [userOwner, rules, ag, paused, count] = await Promise.all([
+        client.readContract({ ...h, functionName: "owner", args: [node] }),
+        client.readContract({ ...h, functionName: "rules", args: [node] }),
+        client.readContract({ ...h, functionName: "agents", args: [node] }),
+        client.readContract({ ...h, functionName: "paused", args: [node] }),
+        client.readContract({ ...h, functionName: "decisionCount", args: [node] }),
       ]);
+      const c = Number(count);
+      const ids = await Promise.all(
+        Array.from({ length: Math.min(c, 50) }, (_, i) =>
+          client.readContract({ ...h, functionName: "decisionOf", args: [node, BigInt(c - 1 - i)] }),
+        ),
+      );
       view.user = {
+        owner: userOwner,
         vault,
         rules: {
-          maxTradeUsd: Number(rules.maxTradeUsd),
-          maxDailyUsd: Number(rules.maxDailyUsd),
-          passkeyAboveUsd: Number(rules.passkeyAboveUsd),
+          maxTradeUsd: Number(rules.maxTradeUsd) / 1e6,
+          maxDailyUsd: Number(rules.maxDailyUsd) / 1e6,
+          passkeyAboveUsd: Number(rules.passkeyAboveUsd) / 1e6,
           maxPositionPct: rules.maxPositionBps / 100,
           maxLtvPct: rules.maxLtvBps / 100,
         },
         agents: ag,
         paused,
-        decisions: Number(count),
+        decisions: c,
       };
-      // newest first, last 50
-      view.children = Array.from({ length: Math.min(Number(count), 50) }, (_, i) => `d${Number(count) - i}.${name}`);
+      view.children = ids.map((id) => `${id}.calliope.basetest.eth`);
     }
-  } else if (labels.length === 4 && /^d\d+$/.test(labels[0])) {
-    view.kind = "decision";
-    view.children = ["calliope", "selene", "you", "tx"].map((p) => `${p}.${name}`);
-  } else if (labels.length === 5 && /^d\d+$/.test(labels[1])) {
-    view.kind = "decision-part";
   }
   return view;
 }

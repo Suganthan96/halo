@@ -3,18 +3,19 @@ import { connection } from "next/server";
 import Link from "next/link";
 import { zeroAddress, type Address } from "viem";
 import { DotText } from "@/components/dot-text";
-import { readName, nameHref } from "@/lib/names";
+import { readName, nameHref, canonicalName } from "@/lib/names";
 import { basenameUrl, hasBaseProfile } from "@/lib/names-href";
 import { dep } from "@/lib/chain";
+import { BASENAMES } from "@/lib/basenames-const";
 
 const scan = "https://sepolia.basescan.org";
 
 export async function generateMetadata({ params }: { params: Promise<{ name: string }> }) {
   const { name } = await params;
-  return { title: `${decodeURIComponent(name)} · HALO names` };
+  return { title: `${canonicalName(decodeURIComponent(name))} · HALO` };
 }
 
-/** A HALO name (ENS-compatible HaloNames registry on Base Sepolia), read live from chain. */
+/** A HALO Basename on Base Sepolia (*.basetest.eth), read live from Base's registry and L2Resolver. */
 export default function NamePage({ params }: { params: Promise<{ name: string }> }) {
   return (
     <main className="dot-grid min-h-[100svh] px-5 py-10">
@@ -50,48 +51,53 @@ async function NameCard({ params }: { params: Promise<{ name: string }> }) {
   const { name: raw } = await params;
   const v = await readName(decodeURIComponent(raw));
   const kindLabel = {
-    root: "HALO's root name",
-    agent: "AI agent",
-    user: "User vault",
-    decision: "Decision record",
-    "decision-part": "Part of a decision record",
-    other: "Name",
+    agent: "AI agent identity (the vault reads its address record)",
+    user: "User vault (rules live in its text records)",
+    decision: "Decision record (written by the vault with the trade)",
+    other: "Basename",
   }[v.kind];
+  const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
   const rows: [string, React.ReactNode][] = [
     ["Type", kindLabel],
-    ["Owner", <Addr key="o" a={v.owner} />],
+    [
+      "Registry owner",
+      v.heldByHalo ? (
+        <span key="o">HALO rules contract <Addr a={dep.names} label={short(dep.names)} /> (no one else can edit these records)</span>
+      ) : (
+        <Addr key="o" a={v.owner} />
+      ),
+    ],
     ["Address", <Addr key="a" a={v.addr} />],
     ["Namehash", <code key="h" className="break-all text-xs">{v.node}</code>],
-    ["Resolver", <Addr key="r" a={dep.names} label={`HaloNames ${dep.names.slice(0, 6)}…${dep.names.slice(-4)}`} />],
+    ["Resolver", <Addr key="r" a={BASENAMES.resolver} label={`Base L2Resolver ${short(BASENAMES.resolver)}`} />],
   ];
-  rows.push([
-    "Basename",
-    v.basename ? (
-      hasBaseProfile(v.basename.name) ? (
-        <a key="b" className="text-blue underline" href={basenameUrl(v.basename.name)} target="_blank" rel="noreferrer">
-          {v.basename.name} ↗
-        </a>
-      ) : (
-        <span key="b">{v.basename.name} (sub-name on Base Sepolia)</span>
-      )
-    ) : (
-      "not mirrored to Basenames"
-    ),
-  ]);
+  if (hasBaseProfile(v.name)) {
+    rows.push([
+      "Base profile",
+      <a key="b" className="text-blue underline" href={basenameUrl(v.name)} target="_blank" rel="noreferrer">
+        base.org/name/{v.name} ↗
+      </a>,
+    ]);
+  }
   if (v.parent) rows.push(["Parent", <NameLink key="p" name={v.parent} />]);
   if (v.agentKey) rows.push(["ERC-8004", <Link key="e" className="text-blue underline" href={`/agents/${v.agentKey}`}>agent identity →</Link>]);
+  if (v.kind === "decision") {
+    const user = v.texts.find((t) => t.key === "halo.user")?.value;
+    if (user) rows.push(["User", <NameLink key="u" name={user} />]);
+  }
   if (v.user) {
     const u = v.user;
     rows.push(
+      ["Owner", <Addr key="ow" a={u.owner} />],
       ["Vault", <Addr key="v" a={u.vault} />],
       ["Agents", (
         <span key="ag" className="flex flex-col">
-          <NameLink name="calliope.halo.eth" />
-          <NameLink name="selene.halo.eth" />
-          <span>approval key <Addr a={u.agents.approvalKey} label={`${u.agents.approvalKey.slice(0, 6)}…${u.agents.approvalKey.slice(-4)}`} /></span>
+          <span><NameLink name="calliope.basetest.eth" /> → <Addr a={u.agents.calliope} label={short(u.agents.calliope)} /></span>
+          <span><NameLink name="selene.basetest.eth" /> → <Addr a={u.agents.selene} label={short(u.agents.selene)} /></span>
+          <span>approval key <Addr a={u.agents.approvalKey} label={short(u.agents.approvalKey)} /></span>
         </span>
       )],
-      ["Rules", `max trade $${u.rules.maxTradeUsd} · max per day $${u.rules.maxDailyUsd} · max ${u.rules.maxPositionPct}% in one stock · max loan ${u.rules.maxLtvPct}% · passkey above $${u.rules.passkeyAboveUsd}`],
+      ["Rules (enforced)", `max trade $${u.rules.maxTradeUsd} · max per day $${u.rules.maxDailyUsd} · max ${u.rules.maxPositionPct}% in one stock · max loan ${u.rules.maxLtvPct}% · passkey above $${u.rules.passkeyAboveUsd}`],
       ["Status", u.paused ? "paused" : "active"],
       ["Decisions", `${u.decisions} on chain`],
     );
@@ -104,7 +110,7 @@ async function NameCard({ params }: { params: Promise<{ name: string }> }) {
         </div>
         <p className="mt-4 break-all font-mono text-lg">{v.name}</p>
         <p className="mt-2 font-mono text-xs opacity-80">
-          {v.exists ? "ENS-compatible name, read live from HaloNames on Base Sepolia" : "This name isn't registered on HALO yet"}
+          {v.exists ? "Basename on Base Sepolia, read live from Base's registry and resolver" : "This Basename isn't registered yet"}
         </p>
       </article>
       <dl className="mt-6 divide-y divide-gray-100 rounded-3xl border border-gray-100 bg-white">
@@ -139,7 +145,7 @@ async function NameCard({ params }: { params: Promise<{ name: string }> }) {
       {v.children.length > 0 && (
         <section className="mt-6 rounded-3xl border border-gray-100 bg-white p-6">
           <h2 className="font-mono text-xs uppercase tracking-widest text-blue">
-            {v.kind === "user" ? "Decisions (newest first)" : "Sub-names"}
+            {v.kind === "user" || v.kind === "agent" ? "Decisions (newest first)" : "Sub-names"}
           </h2>
           <ul className="mt-3 flex flex-col gap-2 font-mono text-sm">
             {v.children.map((c) => (

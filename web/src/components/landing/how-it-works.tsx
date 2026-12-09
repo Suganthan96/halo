@@ -29,11 +29,11 @@ const STEPS: { title: string; body: string; lines: Line[] }[] = [
     ],
   },
   {
-    title: "The vault acts, ENS remembers",
-    body: "Three signatures or nothing moves. The trade runs on Base and the decision is written on chain under your name.",
+    title: "The vault acts, Basenames remember",
+    body: "Three signatures or nothing moves. The trade runs on Base and the decision is written on chain as a Basename under Calliope's.",
     lines: [
       { who: "calliope", text: "Done. I bought 0.003489 NVDAc for $0.44." },
-      { who: "chain", text: "d1.demo7612.halo.eth  ·  calliope · selene · you · tx" },
+      { who: "chain", text: "1.calliope.basetest.eth  ·  proposal · verdict · approval · tx" },
     ],
   },
 ];

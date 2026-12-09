@@ -4,7 +4,7 @@ pragma solidity ^0.8.28;
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
-import {HaloNames} from "./HaloNames.sol";
+import {HaloBasenames} from "./HaloBasenames.sol";
 import {HaloVault} from "./HaloVault.sol";
 import {StockMarket} from "./StockMarket.sol";
 import {HaloVerify} from "./HaloVerify.sol";
@@ -15,7 +15,7 @@ import {IMorpho, MarketParams} from "./interfaces/IMorpho.sol";
 /// with HALO's Calliope and Selene as agents and safe default rules. Also the list of real Morpho Blue
 /// markets (USDC loan, stock collateral) that vaults borrow from.
 contract HaloVaultFactory is Ownable {
-    HaloNames public immutable names;
+    HaloBasenames public immutable names;
     IERC20 public immutable usdc;
     StockMarket public immutable market;
     IMorpho public immutable morpho;
@@ -25,7 +25,7 @@ contract HaloVaultFactory is Ownable {
     address public calliope;
     address public selene;
     address public guardian;
-    HaloNames.Rules public defaultRules;
+    HaloBasenames.Rules public defaultRules;
 
     mapping(address => bool) public isVault;
     mapping(address owner => address) public vaultOfOwner;
@@ -39,7 +39,7 @@ contract HaloVaultFactory is Ownable {
     error HasVault(address vault);
 
     constructor(
-        HaloNames names_,
+        HaloBasenames names_,
         IERC20 usdc_,
         StockMarket market_,
         IMorpho morpho_,
@@ -58,7 +58,7 @@ contract HaloVaultFactory is Ownable {
         calliope = calliope_;
         selene = selene_;
         guardian = guardian_;
-        defaultRules = HaloNames.Rules({
+        defaultRules = HaloBasenames.Rules({
             maxTradeUsd: 100e6,
             maxDailyUsd: 300e6,
             passkeyAboveUsd: 50e6,
@@ -86,11 +86,19 @@ contract HaloVaultFactory is Ownable {
         emit LoanMarketSet(stock, keccak256(abi.encode(p)));
     }
 
+    /// @notice Batch form, to register many stocks' markets in one transaction.
+    function setLoanMarkets(address[] calldata stocks, MarketParams[] calldata ps) external onlyOwner {
+        for (uint256 i; i < stocks.length; i++) {
+            _loanMarket[stocks[i]] = ps[i];
+            emit LoanMarketSet(stocks[i], keccak256(abi.encode(ps[i])));
+        }
+    }
+
     function loanMarket(address stock) external view returns (MarketParams memory) {
         return _loanMarket[stock];
     }
 
-    function setDefaultRules(HaloNames.Rules calldata r) external onlyOwner {
+    function setDefaultRules(HaloBasenames.Rules calldata r) external onlyOwner {
         defaultRules = r;
     }
 
@@ -110,7 +118,7 @@ contract HaloVaultFactory is Ownable {
             label,
             owner_,
             vault,
-            HaloNames.Agents({calliope: calliope, selene: selene, approvalKey: approvalKey}),
+            HaloBasenames.Agents({calliope: calliope, selene: selene, approvalKey: approvalKey}),
             defaultRules,
             guardian
         );

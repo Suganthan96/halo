@@ -6,7 +6,7 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {HaloStock} from "../src/HaloStock.sol";
 import {NavMirrorFeed} from "../src/NavMirrorFeed.sol";
 import {StockMarket} from "../src/StockMarket.sol";
-import {HaloNames} from "../src/HaloNames.sol";
+import {HaloBasenames} from "../src/HaloBasenames.sol";
 import {HaloVerify} from "../src/HaloVerify.sol";
 import {IMorpho, MarketParams} from "../src/interfaces/IMorpho.sol";
 import {HaloVaultFactory} from "../src/HaloVaultFactory.sol";
@@ -61,7 +61,9 @@ contract Deploy is Script {
         vm.startBroadcast(pk);
 
         StockMarket market = new StockMarket(usdc, admin);
-        HaloNames names = new HaloNames(admin);
+        HaloBasenames names = new HaloBasenames(
+            0x1493b2567056c2181630115660963E13A8E32735, 0x6533C94869D28fAA8dF77cc63f9e2b2D6Cf77eBA, 0x49aE3cC2e3AA768B1e5654f5D3C6002144A59581, admin
+        );
         HaloVerify verify = new HaloVerify(BASE_VERIFY_REGISTRY);
         HaloVaultFactory factory =
             new HaloVaultFactory(names, usdc, market, morpho, verify, calliope, selene, admin, admin);
@@ -93,20 +95,7 @@ contract Deploy is Script {
             out = vm.serializeString(stocksJson, l[i].ticker, vm.serializeString(one, "symbol", string.concat(l[i].ticker, "c")));
         }
 
-        // Agent identities: calliope.halo.eth and selene.halo.eth (ENSIP-26 agent records).
-        bytes32 root = names.rootNode();
-        names.setText(root, "description", "HALO: two AI agents in your ear that manage tokenized stocks on Base.");
-        names.setText(root, "url", "https://github.com/Suganthan96/halo");
-        bytes32 c = names.setSubnodeOwner(root, "calliope", admin);
-        names.setAddr(c, calliope);
-        names.setText(c, "description", "Calliope proposes: finds ideas and drafts plans. Sends plans to your vault.");
-        names.setText(c, "agent-context", "Proposer. Model: Groq. Cannot move money without Selene's signature and your approval.");
-        names.setText(c, "agent-endpoint[web]", "https://halo.app/api/talk");
-        bytes32 s = names.setSubnodeOwner(root, "selene", admin);
-        names.setAddr(s, selene);
-        names.setText(s, "description", "Selene checks: tests every plan against your rules and signs only safe ones.");
-        names.setText(s, "agent-context", "Checker. Model: OpenRouter. Signs EIP-712 plans the vault re-checks.");
-        names.setText(s, "agent-endpoint[web]", "https://halo.app/api/talk");
+        // Agent identities live on calliope/selene.basetest.eth (see script/DeployBasenames.s.sol).
 
         vm.stopBroadcast();
 

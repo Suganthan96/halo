@@ -123,7 +123,7 @@ export default function Home() {
           {[
             {
               name: "CALLIOPE",
-              ens: "calliope.halo.eth",
+              ens: "calliope.basetest.eth",
               model: "Groq · gpt-oss-120b",
               role: "Your voice. Reads your vault, live prices and rules, and proposes one clear move. Sends the transaction.",
               cant: "Can’t sign a plan alone. Can’t touch your keys.",
@@ -132,7 +132,7 @@ export default function Home() {
             },
             {
               name: "SELENE",
-              ens: "selene.halo.eth",
+              ens: "selene.basetest.eth",
               model: "OpenRouter · free models",
               role: "Your guardian. Runs every rule in code, cuts or refuses risky plans, and signs only what passes.",
               cant: "Can only make a plan safer, never bigger.",
@@ -227,8 +227,8 @@ export default function Home() {
           <Kicker n="06">Every decision on chain</Kicker>
           <H2>Your history is a set of names nobody can edit.</H2>
           <p className="mt-4 max-w-2xl text-lg text-gray-500">
-            Each approved plan becomes an ENS-style name under yours, with who proposed, what Selene decided, how you approved and
-            what happened. This one is real, read live from Base Sepolia:
+            Each approved plan becomes a real Basename, like 33.calliope.basetest.eth, with who proposed, what Selene decided, how
+            you approved and what happened. Your rules live on your own Basename, and the vault reads them on every trade. This one is real, read live from Base Sepolia:
           </p>
         </Reveal>
         <div className="mt-12">
@@ -266,7 +266,7 @@ export default function Home() {
           <Reveal>
             <p className="font-mono text-xs uppercase tracking-widest text-white/70">Built with</p>
             <p className="mx-auto mt-4 max-w-3xl text-balance text-xl text-white/90">
-              Base · Coinbase Tokenized Stocks · Morpho Blue · Circle USDC · ENS · Base Verify · Builder Codes · Groq · OpenRouter
+              Base · Coinbase Tokenized Stocks · Morpho Blue · Circle USDC · Basenames · Base Verify · Builder Codes · Groq · OpenRouter
             </p>
             <div className="mx-auto mt-14 w-[min(80vw,520px)]">
               <DotText text="SAY HEY" dot={12} gap={3} sub={3} color="#ffffff" />

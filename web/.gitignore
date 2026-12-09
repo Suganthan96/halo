@@ -42,3 +42,4 @@ next-env.d.ts
 
 # local push subscriptions (dev store)
 /.data
+scripts/.abi.mjs

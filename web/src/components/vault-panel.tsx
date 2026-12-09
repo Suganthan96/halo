@@ -22,7 +22,7 @@ export type VaultView = {
 
 const usd = (x: number) => `$${x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-/** Claim yourname.halo.eth + a vault (gasless), then fund it with real Base Sepolia USDC. */
+/** Claim yourname.basetest.eth (a real Basename) + a vault (gasless), then fund it with real Base Sepolia USDC. */
 export function Onboard({ onDone }: { onDone: (v: SavedVault) => void }) {
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
@@ -60,7 +60,7 @@ export function Onboard({ onDone }: { onDone: (v: SavedVault) => void }) {
         body: JSON.stringify({ label, approvalKey: key, passkey }),
       }).then((x) => x.json());
       if (!r.ok) throw new Error(r.error);
-      const v = { address: r.vault, name: r.name ?? `${label}.halo.eth` };
+      const v = { address: r.vault, name: r.name ?? `${label}.basetest.eth` };
       saveVault(v);
       onDone(v);
     } catch (e) {
@@ -100,7 +100,7 @@ export function Onboard({ onDone }: { onDone: (v: SavedVault) => void }) {
           maxLength={20}
           className="h-12 min-w-0 flex-1 rounded-full border border-gray-100 px-5 outline-none focus:border-blue"
         />
-        <span className="font-mono text-sm text-gray-500">.halo.eth</span>
+        <span className="font-mono text-sm text-gray-500">.basetest.eth</span>
       </div>
       <button
         disabled={busy || label.length < 3}

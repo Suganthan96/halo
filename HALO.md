@@ -13,7 +13,7 @@ Two AI agents work for you:
 - 🟣 **Calliope** comes up with ideas and, once you approve, **executes** them.
 - 🔵 **Selene** checks every idea: your rules, the news, the risk. She then **proposes the final plan** to you, with the reason and the numbers.
 
-You approve with a **tap on your earbuds**, a **button on screen** or **your voice**. Then a smart contract on Base checks your rules one last time. Your rules and the agents' identities live in **ENS**, so anyone can see who the agents are and what they are allowed to do.
+You approve with a **tap on your earbuds**, a **button on screen** or **your voice**. Then a smart contract on Base checks your rules one last time. Your rules and the agents' identities live in **Basenames** (ENS on Base), so anyone can see who the agents are and what they are allowed to do.
 
 Halo builds a portfolio, rebalances it, lets you **borrow cash against your stocks without selling**, repays that loan from money the agent earns, and **speaks up first** when a stock drops, a loan gets risky or the market opens or closes.
 
@@ -38,7 +38,7 @@ Halo builds a portfolio, rebalances it, lets you **borrow cash against your stoc
 | Blind trust in AI | **Two agents that check each other**, plus **your approval**, plus **a contract that enforces your rules** |
 | One AI can be wrong | Calliope proposes, **Selene challenges** and proposes the final plan; they negotiate before you hear anything |
 | Silent, risky loans | **Borrow by voice**, **auto-repay** from agent earnings, **automatic voice alerts** before and after liquidation, overnight-gap stress tests |
-| No agent identity or history | **ENS names** for every agent and user; rules and guardrails stored as **ENS records** that the contract reads; **every decision recorded on-chain as ENS subnames** (who proposed, what Selene decided and why, what you approved, what happened) |
+| No agent identity or history | **Basenames** for every agent and user; rules stored as **Basename records** that the contract reads; **every decision recorded on-chain as a Basename** (who proposed, what Selene decided and why, what you approved, what happened) |
 | US-only products | Built for **non-US users**, on tokenized stocks issued under Reg S |
 
 ### The core loop
@@ -51,9 +51,9 @@ Halo builds a portfolio, rebalances it, lets you **borrow cash against your stoc
        → your browser signs the plan with your approval key (your proof)
   → 🔵 Selene signs the approved plan
   → 🟣 Calliope EXECUTES it
-  → ⛓️ The vault reads your rules from ENS and checks everything again
+  → ⛓️ The vault reads your rules from your Basename and checks everything again
   → 🎧 "Done" (or "Blocked: max 15% per company")
-  → 🧾 Recorded on-chain as ENS subnames: d42.alice.halo.eth
+  → 🧾 Recorded on-chain as a Basename: 42.calliope.basetest.eth
        ├─ calliope.d42…  (proposal)   ├─ selene.d42…  (verdict + why)
        ├─ you.d42…       (approval)   └─ tx.d42…      (result)
 ```
@@ -72,7 +72,7 @@ Halo builds a portfolio, rebalances it, lets you **borrow cash against your stoc
 > **Make investing in stocks as easy as talking, and as safe as code.**
 
 - **Accessible:** anyone outside the US, on any phone or laptop, by voice.
-- **Accountable:** every decision is explained, every agent is named, every rule is public, and **every decision is permanently recorded on-chain** as ENS subnames.
+- **Accountable:** every decision is explained, every agent is named, every rule is public, and **every decision is permanently recorded on-chain** as a Basename.
 - **Safe by design:** an agent can't act alone, can't act without you, and can't break your rules, even if it is hacked.
 - **Calm:** the agents watch the market and your loan so you don't have to, and tell you before something goes wrong.
 
@@ -95,15 +95,15 @@ Halo builds a portfolio, rebalances it, lets you **borrow cash against your stoc
 1. **Install** the PWA; confirm you are not a US person.
 2. **Sign in with a passkey** (Base Account), get test USDC. *Optional:* verify with **Base Verify** to unlock full borrowing.
 3. **Meet the agents:** "Hey Calliope" → 🟣 "Hi, I'm Calliope…" → 🔵 "And I'm Selene…"
-4. **Say your rules** → written to your ENS name `alice.halo.eth` with Face ID.
+4. **Say your rules** → written to your Basename `alice.basetest.eth` with Face ID.
 5. **Build a portfolio:** "Invest my $500 in AI" → Selene removes unavailable or rule-breaking picks → you approve → bought.
 6. **Daily life:** small trades, questions ("why did Tesla drop?"), morning briefing, market open/close announcements.
 7. **Borrow without selling:** "I need $100 for rent, don't sell my stocks" → Selene checks loan level, interest and overnight risk → approve → USDC in your wallet.
 8. **Earn and repay:** another app pays $0.50 (x402) for Calliope's daily brief → part of it repays your loan automatically.
 9. **Price drop:** agents speak first, explain *why* (market-wide, temporary or serious) with sources, give options in real money.
 10. **Loan danger:** warnings at 45% and 60%, reserve repayments, opt-in small sales; a **liquidation alert** the moment Morpho liquidates (77% LTV line), read from Morpho's own `Liquidate` events.
-11. **Guardrail demo:** Selene refuses a rule-breaking trade; a "hacked" Calliope trade without Selene's signature is **reverted by the contract**; pausing Calliope's ENS name locks her out everywhere.
-12. **Decision history:** every decision is on-chain as `dN.alice.halo.eth` with `calliope` / `selene` / `you` / `tx` subnames. Ask "Hey Calliope, why did we buy Nvidia last week?" and she reads the record back.
+11. **Guardrail demo:** Selene refuses a rule-breaking trade; a "hacked" Calliope trade without Selene's signature is **reverted by the contract**; pausing Calliope's Basename locks her out everywhere.
+12. **Decision history:** every decision is on-chain as `N.calliope.basetest.eth` with the proposal, verdict, approval and result as records. Ask "Hey Calliope, why did we buy Nvidia last week?" and she reads the record back.
 13. **Withdraw** any time with Face ID.
 
 ---
@@ -116,7 +116,7 @@ Halo builds a portfolio, rebalances it, lets you **borrow cash against your stoc
 | **Personality** | Fast, action-first | Careful, cites sources |
 | **AI** | **Groq API** (low latency for voice) | **OpenRouter API** (strong reasoning model) |
 | **On-chain** | Sends the transaction | Signs the approved plan (EIP-712) |
-| **ENS** | `calliope.halo.eth` | `selene.halo.eth` |
+| **Basename** | `calliope.basetest.eth` | `selene.basetest.eth` |
 
 ### Selene's checklist
 1. Does the plan match what you asked?
@@ -133,63 +133,58 @@ Verdicts: **agree** → final plan to you · **counter** → Calliope revises ·
 
 ---
 
-## 8. ENS: identity, rules and guardrails
+## 8. Basenames: identity, rules and guardrails
 
-ENS is Halo's **single source of truth** for who the agents are, what they may do, and what your rules are.
+Real **Basenames on Base Sepolia** (`*.basetest.eth`, Base's ENS registry + L2Resolver) are Halo's **single source of truth** for who the agents are, what your rules are, and what was decided. They live on the same chain as the vault, so the vault reads them **in the same transaction** as every trade. Each name has a public profile on base.org.
 
-### Where it is stored
-A contract on Base can't read ENS records on Ethereum directly, so the records live in **`HaloNames`, our ENS-compatible registry on Base Sepolia** (namehash, `text`, `addr`, ENS events). The vault reads them in the same transaction. Linking `halo.eth` on Sepolia so names also work in normal ENS apps is a stretch goal; `halo.base.eth` (Basenames) is the mainnet plan.
+### Who writes them
+`HaloBasenames` (`0x9B7F…1248`) owns the agents', users' and decisions' names in Base's registry, so **only HALO's rules logic can change their records**: not Calliope, not Selene, not anyone with a copy of the resolver. It enforces the guardrails below.
 
-### Agent records (`calliope.halo.eth`, `selene.halo.eth`)
+### Agent identity (`calliope.basetest.eth`, `selene.basetest.eth`)
 | Record | Example | Enforced by |
 |---|---|---|
-| `addr` | the agent's key | Vault: only this key is accepted |
-| `xyz.halo.role` | `proposer` / `reviewer` | Vault |
-| `xyz.halo.status` | `active` / `paused` | Vault: **kill switch** for every vault |
-| `xyz.halo.actions` | `TRADE,BORROW,REPAY,PROTECT_SELL,STOP_LOSS` | Vault |
-| `xyz.halo.maxTradeUsd` | `250` | Vault: cap on top of user limits |
-| `agent-context` (ENSIP-26) | role, AI provider, tools, "never" list | Loaded into the agent's instructions; public |
-| `agent-endpoint[web]` (ENSIP-26) | the paid brief URL | Other agents |
-| `description`, `avatar`, `url` | profile | App, anyone |
+| `addr` | the agent's key | Vault: only Calliope's address may send a plan; only Selene's signature counts |
+| `halo.paused` (on calliope) | `true` | Vault: **kill switch** for every vault |
+| `description`, `url`, `agent-context` | profile | base.org, apps, anyone |
 
-### User records (`alice.halo.eth`, owned by your passkey)
-`addr` = your vault · `xyz.halo.approvalKey` (your browser's approval key, registered with Face ID) · trusted agents · allowed and banned stocks · max % per company · per-trade and daily limits · stop-loss · max loan % · repay share · protective-sale setting · alert levels · max price age · plain-English summary.
+Rotating an agent's key = one `addr` change on its Basename; every vault follows (tested).
+
+### User records (`alice.basetest.eth`, created with the vault)
+`addr` = your vault · `halo.owner` = your passkey wallet · `halo.approvalKey` (your device key) · rules the vault parses on every trade: `halo.maxTradeUsd`, `halo.maxDailyUsd`, `halo.passkeyAboveUsd`, `halo.maxPositionPct`, `halo.maxLoanPct`, `halo.allowed` · `halo.rules` (plain English) · `halo.paused`.
 
 ### Guardrails
 | Situation | Action | Effect |
 |---|---|---|
-| Lower a limit | Voice + Face ID | Instant |
-| Raise a limit | Voice + Face ID | After **24 hours** |
-| Agent misbehaves | Status → `paused` | Blocked in **every** vault |
-| Agent key leaked | Point the name to a new key | All vaults follow |
-| Stop trusting an agent | Remove from your list | Locked out of your vault |
+| Lower a limit | You (passkey) | Instant: new text records |
+| Raise a limit | You (passkey) | After **24 hours** (`halo.pendingRulesAt`) |
+| Agent misbehaves | `halo.paused` on calliope.basetest.eth | Blocked in **every** vault |
+| Agent key leaked | Point the Basename to a new key | All vaults follow |
+| Your vault | Guardian or you pause; only you unpause | Your vault stops |
 
-- Only the Halo admin key writes agent records; a guardian key can only **pause**. Only your passkey writes your records. **Agents can never write any record.**
-- Rules and decision records on ENS are public; balances and loans are not stored there.
+Live proof on Base Sepolia: lowering `halo.maxTradeUsd` on `halodemo.basetest.eth` to `0.2` made the vault refuse a $0.25 buy with `OverTradeLimit`.
 
 ---
 
-### Every decision recorded on-chain as ENS subnames 🧾
+### Every decision recorded on-chain as a Basename 🧾
 
-Every decision gets its **own subname under your name**, and each step of the decision gets a **sub-subname** under that. Together they form a public, permanent, step-by-step record of who proposed what, what Selene decided and why, what you approved, and what the contract did.
+Every executed plan becomes **its own Basename under Calliope's**: `33.calliope.basetest.eth`. The vault writes it **in the trade's own transaction**, and nothing can edit it afterwards (only a write-once tx hash is added).
 
 ```
-alice.halo.eth                         ← you
-└─ d42.alice.halo.eth                  ← decision #42 (summary + status)
-   ├─ calliope.d42.alice.halo.eth      ← Calliope's proposal
-   ├─ selene.d42.alice.halo.eth        ← Selene's verdict + final plan + why
-   ├─ you.d42.alice.halo.eth           ← your approval or rejection
-   └─ tx.d42.alice.halo.eth            ← what the contract did
+calliope.basetest.eth            ← the agent (identity the vault checks)
+├─ 1.calliope.basetest.eth       ← decision #1 → addr = the vault
+├─ 2.calliope.basetest.eth
+└─ 33.calliope.basetest.eth
 ```
 
-**Records (example: "Hey Calliope, buy $50 of Nvidia")**
-| Name | Records |
+| Record on `33.calliope.basetest.eth` | Example |
 |---|---|
-| `d42.alice.halo.eth` | `xyz.halo.type` = TRADE · `status` = executed · `summary` = "Bought $20 of NVDAc" · `trigger` = "voice: buy $50 of Nvidia" · `time` · `contenthash` = hash of the full debate transcript |
-| `calliope.d42…` | `addr` = Calliope's key · `proposal` = "Buy $50 NVDAc" · `reason` = "Fell 6% today, cheaper" |
-| `selene.d42…` | `addr` = Selene's key · `verdict` = counter → agree · `rounds` = 1 · `final` = "Buy $20 NVDAc" · `reasons` = "$50 → 18%, limit 15%" · `sources` · `risk` = "loan 38% → 38%; −20% gap → 47%" |
-| `you.d42…` | `decision` = approved · `method` = double tap · `signature` = your approval-key signature of the plan |
-| `tx.d42…` | `txhash` · `block` · `result` = executed · (if blocked) `blockedRule` = maxWeightBps |
+| `description` | "BUY $0.25 NVDAc" |
+| `halo.kind` · `halo.user` · `halo.vault` | BUY · `halodemo.basetest.eth` · vault address |
+| `halo.calliope` | Calliope's proposal |
+| `halo.verdict` · `halo.selene` | AGREE / AMEND · Selene's reason |
+| `halo.approval` · `halo.approver` | how you approved · the key that signed |
+| `halo.result` · `halo.txhash` · `halo.block` · `halo.time` | what the vault did, and where |
+| `halo.plan` | EIP-712 hash all three signed |
 
 **What gets a decision record**
 | Event | Recorded as |
@@ -200,10 +195,10 @@ alice.halo.eth                         ← you
 | Selene rejected Calliope's idea | `status = rejected-by-selene` (no `you`, no `tx`) |
 | Automatic action (stop-loss, loan repayment, protective sale) | `status = automatic` + the rule that triggered it |
 | Liquidation by the pool | `status = liquidated` + amount sold + penalty |
-| Rule change | `r7.alice.halo.eth`: old value, new value, effective time |
+| Rule change | new text records on `alice.basetest.eth` (`halo.pendingRulesAt` while a looser set waits) |
 
 **Who writes it (agents still can't edit anything)**
-- Records are written **by the HaloVault contract itself**, in the same transaction as the action. HaloNames gives each vault one narrow permission: **create new decision subnames under its own user's name**.
+- Records are written **by the HaloVault contract itself**, in the same transaction as the action. HaloBasenames gives each vault one narrow permission: **create the next `N.calliope.basetest.eth`**.
 - The log is **append-only**: a decision subname can be created once and **never changed or deleted**, not even by the admin.
 - Rejections (no on-chain action) are logged through `vault.logDecision(...)`, which needs Selene's signature (for her rejection) or your approval-key signature (for yours).
 - Agents still **can't change rules or rewrite history**; they can only submit a decision that the vault checks and records.
@@ -236,15 +231,15 @@ alice.halo.eth                         ← you
 | **CDP Paymaster** | Gas-free transactions for users |
 | **x402** | Calliope's pay-per-request stock brief (agent earnings) |
 
-### ENS
+### Basenames (ENS on Base)
 | Component | Use |
 |---|---|
-| **HaloNames** (ENS-compatible, Base Sepolia) | Agent identity, agent guardrails, user rules |
+| **Basenames** registry + L2Resolver (Base Sepolia) | Agent identity, user rules, decision log: read by the vault in the same transaction |
+| **HaloBasenames** | The only writer of those records; 24-hour delay on looser rules; pause switch |
 | **ENSIP-5 / ENSIP-11** | Text and address records |
-| **ENSIP-19** (reverse registrar `0x00000BeEF055f7934784D6d81b6BC86665630dbA`) | Primary names on Base Sepolia ("calliope.halo.eth" instead of `0x…`) |
+| **Primary names** | Calliope → `calliope.basetest.eth`, Selene → `selene.basetest.eth` |
 | **ENSIP-26** (draft) | `agent-context`, `agent-endpoint` records |
-| **Decision subnames** | `dN.alice.halo.eth` + `calliope` / `selene` / `you` / `tx` sub-subnames: the on-chain audit trail; `contenthash` = hash of the full debate transcript |
-| **Sepolia ENS** `halo.eth` | L1 parent name (stretch: link via L2 resolver) |
+| **Decision Basenames** | `N.calliope.basetest.eth`: the on-chain audit trail |
 
 ### AI and voice
 | Component | Use |
@@ -263,7 +258,7 @@ Next.js (TypeScript) PWA · wagmi + viem · Foundry (Solidity) · Neon Postgres 
 ### Smart contracts (Base Sepolia)
 | Contract | Job |
 |---|---|
-| **HaloNames** | ENS-compatible registry: identity, agent guardrails, user rules (24-hour delay on raising limits), **append-only decision log as subnames** |
+| **HaloBasenames** | Writes real Basenames: identity, user rules (24-hour delay on raising limits), **append-only decision log as Basenames** |
 | **HaloVault** (one per user) | Holds your money; executes only plans sent by Calliope, signed by Selene **and approved by you** (your signature), checked against ENS rules; records every decision as ENS subnames |
 | **StockMarket** | Buy/sell at the live NAV price ± 0.30%, paid in **real Circle USDC**; refuses stale or zero prices |
 | **Testnet stock tokens + NavMirrorFeed** | Coinbase stocks exist only on Base mainnet (chain 8453), so each testnet token records its real mainnet token and mirrors its real Chainlink NAV + timestamp. The feed doubles as the Morpho oracle |
@@ -319,8 +314,8 @@ Liquidation alerts can't be muted. Urgent alerts repeat every 2 minutes until yo
 5. Borrow $100 without selling.
 6. x402 payment repays part of the loan.
 7. Market open + price shock → agents speak first → loan protected → then a liquidation alert.
-8. Guardrails: Selene refuses; hacked-Calliope trade reverts; pausing `calliope.halo.eth` blocks her everywhere.
-9. Decision history: open `d42.alice.halo.eth` and its `calliope` / `selene` / `you` / `tx` subnames, the full audit trail on-chain.
+8. Guardrails: Selene refuses; hacked-Calliope trade reverts; pausing `calliope.basetest.eth` blocks her everywhere.
+9. Decision history: open `42.calliope.basetest.eth` (in HALO or on base.org), the full audit trail on-chain.
 10. ENS records on screen. *"Two agents in your ear. Borrow without selling. Rules they can never break."*
 
 ---
@@ -367,9 +362,12 @@ Calliope and Selene are registered in the official ERC-8004 IdentityRegistry on 
 
 | Contract | Address |
 |---|---|
-| HaloNames (ENS-compatible names, rules, decision log) | `0xff05A240Cc6ECeDdd9ba4D5A2110726A2bF1AF96` |
-| HaloVaultFactory | `0x837FA01800a75cA0435b30761355cb259022fe7b` |
-| HaloVault implementation | `0xaa5953527F2dc7eCe723f15909323Bb5C6B242Be` |
+| HaloBasenames (identity, rules, decision log on real Basenames) | `0x9B7FC8b7FFab52ECe6c06ec92326ff19001d1248` |
+| HaloVaultFactory | `0x9CEfaC78cd9f11b84e7C5FeC696B0bCE20168814` |
+| HaloVault implementation | `0x4A7cd189389Ed095EB3e3aE6E2e6BE6529f5fA72` |
+| HaloRevenue | `0x1a23A0078aCDad053EE63C941288f4Ae61BC1fb3` |
+| **Basenames Registry (real)** | `0x1493b2567056c2181630115660963E13A8E32735` |
+| **Basenames L2Resolver (real)** | `0x6533C94869D28fAA8dF77cc63f9e2b2D6Cf77eBA` |
 | StockMarket | `0x3bD3794B120Dbe1cbf85d2C870b84DefFC618f14` |
 | HaloVerify (Base Verify consumer) | `0xD684ad8E765aD7894812d5BAf04Ff1dBF2bdA08E` |
 | **Circle USDC (real)** | `0x036CbD53842c5426634e7929541eC2318f3dCF7e` |
@@ -397,4 +395,4 @@ Calliope and Selene are registered in the official ERC-8004 IdentityRegistry on 
 | SPCX | `0x59D28309FF85B1FcAcD9632d244d88a94494c337` | `0xdaa88156B5e0805A0AaF19EEed75106698efED5B` | ✅ `0x62b80cf0…` |
 | TSLA | `0xd386511a7a72374dA73a6E9A8E7fd59f5b01b8B7` | `0x2De58490401A96989bb18707464EE11b035b029A` | ✅ `0x18da66dd…` |
 
-**Verified live:** `demo7612.halo.eth` → "buy fifty cents of nvidia" → Selene amended to $0.45 (15% cap) → approved → `d1.demo7612.halo.eth`; then "buy twenty cents of apple" → `d2.demo7612.halo.eth`, both with `calliope.` / `selene.` / `you.` / `tx.` records on chain.
+**Verified live on Basenames:** `halodemo.basetest.eth` (vault `0x25ee…fb6B`, rules as text records) → BUY $0.25 NVDAc sent by Calliope, signed by Selene, approved by the owner → recorded as `1.calliope.basetest.eth` (tx `0x165e5aa5…`). Then the owner lowered `halo.maxTradeUsd` to `0.2` on the Basename, and the vault refused the next $0.25 buy with `OverTradeLimit`. Earlier, on the first HaloNames registry: `demo7612.halo.eth` → "buy fifty cents of nvidia" → Selene amended to $0.45 (15% cap) → approved → `d1.demo7612.halo.eth`; then "buy twenty cents of apple" → `d2.demo7612.halo.eth`, both with `calliope.` / `selene.` / `you.` / `tx.` records on chain.

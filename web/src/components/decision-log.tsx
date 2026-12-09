@@ -22,11 +22,9 @@ type D = {
 
 export function DecisionLog() {
   const [items, setItems] = useState<D[] | null>(null);
-  const [name, setName] = useState<string | null>(null);
 
   useEffect(() => {
     const v = savedVault();
-    queueMicrotask(() => setName(v?.name ?? null));
     if (!v) return void queueMicrotask(() => setItems([]));
     fetch(`/api/decisions?vault=${v.address}`)
       .then((r) => r.json())
@@ -38,7 +36,7 @@ export function DecisionLog() {
     <>
       <DotText text="DECISIONS" dot={6} gap={2} />
       <p className="mt-3 text-gray-500">
-        Every approved plan is written on chain as an ENS name under {name ?? "your name"}: who proposed, what Selene decided,
+        Every approved plan is written on chain as a Basename under calliope.basetest.eth: who proposed, what Selene decided,
         how you approved, and what happened. Nobody can edit them.
       </p>
       {items === null && <p className="mt-6 font-mono text-xs text-gray-500">Reading the chain…</p>}
@@ -54,11 +52,11 @@ export function DecisionLog() {
               <DotText text={d.headline || d.kind} dot={4} gap={1} />
             </div>
             <dl className="mt-3 grid gap-1.5 text-sm">
-              <Row who={`calliope.${d.name}`} text={d.calliope} />
-              <Row who={`selene.${d.name}`} text={`${d.verdict} · ${d.selene}`} />
-              <Row who={`you.${d.name}`} text={`approved by ${d.approval}`} />
+              <Row who="Calliope proposed" text={d.calliope} />
+              <Row who="Selene checked" text={`${d.verdict} · ${d.selene}`} />
+              <Row who="You" text={`approved by ${d.approval}`} />
               <Row
-                who={`tx.${d.name}`}
+                who="Vault did"
                 text={d.result}
                 href={d.txhash ? `https://sepolia.basescan.org/tx/${d.txhash}` : undefined}
               />
