@@ -1,7 +1,7 @@
 // Calliope (Groq) proposes; Selene (OpenRouter) checks with the code checklist and decides.
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { VaultState } from "../vault";
-import { LOAN_TICKERS } from "../chain";
+import { LOAN_TICKERS, TICKERS } from "../chain";
 import { marketStatus } from "../market";
 import { chatJson } from "./llm";
 import { corporateActionHold } from "../stocks";
@@ -42,8 +42,10 @@ function snapshot(s: VaultState) {
   return [
     `Vault ${s.name}. Cash $${s.usdc.toFixed(2)} USDC. Total $${s.total.toFixed(2)}, loans $${s.debt.toFixed(2)}.`,
     held.length ? `Holdings: ${held.join("; ")}.` : "Holdings: none yet.",
-    `Prices (live Coinbase NAV): ${prices}.`,
-    `Can borrow against (Morpho): ${LOAN_TICKERS.join(", ")}.`,
+    `Prices (live NAV per token): ${prices}.`,
+    LOAN_TICKERS.length === TICKERS.length
+      ? "Can borrow against (Morpho): every stock in the prices list."
+      : `Can borrow against (Morpho): ${LOAN_TICKERS.join(", ")}.`,
     `Rules: max trade $${s.rules.maxTradeUsd}, max per day $${s.rules.maxDailyUsd} ($${s.dailyLeft.toFixed(2)} left), max ${s.rules.maxPositionPct}% in one stock, max loan ${s.rules.maxLtvPct}% LTV, passkey above $${s.rules.passkeyAboveUsd}.`,
     `US market is ${m.open ? "open" : "closed"}.`,
   ].join("\n");

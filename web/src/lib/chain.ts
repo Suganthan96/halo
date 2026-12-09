@@ -20,8 +20,18 @@ export const dep = deployments as unknown as {
   mirror: Address;
   stocks: Record<
     string,
-    { token: Address; feed: Address; mainnetFeed: Address; symbol: string; morphoMarketId?: Hex }
+    {
+      token: Address;
+      feed: Address;
+      /** Coinbase Chainlink NAV feed on Base mainnet; absent for exchange-priced stocks. */
+      mainnetFeed?: Address;
+      priceSource?: "market";
+      mainnetToken?: Address;
+      symbol: string;
+      morphoMarketId?: Hex;
+    }
   >;
+  mirrorBatch?: Address;
 };
 
 export const TICKERS = Object.keys(dep.stocks).sort();
@@ -29,7 +39,8 @@ export const LOAN_TICKERS = TICKERS.filter((t) => dep.stocks[t].morphoMarketId);
 
 const rpc = process.env.BASE_SEPOLIA_RPC || "https://sepolia.base.org";
 
-export const client = createPublicClient({ chain: baseSepolia, transport: http(rpc), batch: { multicall: true } });
+// 236 stocks × a few reads per vault refresh: large multicall batches keep that to a handful of RPC requests.
+export const client = createPublicClient({ chain: baseSepolia, transport: http(rpc), batch: { multicall: { batchSize: 32_768 } } });
 
 function wallet(envKey: string) {
   const pk = process.env[envKey] as Hex | undefined;

@@ -1,0 +1,1117 @@
+[
+ {
+  "mainnetToken": "0xB2000000000000000000004FeB8D277Dd14b08Bb",
+  "name": "American Airlines Group Inc.",
+  "ticker": "AAL"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000cf36D05963A3E2205c",
+  "name": "Applied Optoelectronics Inc",
+  "ticker": "AAOI"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000008a494D531D88cF55d6",
+  "name": "Archer Aviation Inc.",
+  "ticker": "ACHR"
+ },
+ {
+  "mainnetToken": "0xB20000000000000000000034533Ed3961f222Cd4",
+  "name": "Adobe Inc.",
+  "ticker": "ADBE"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000c33e458d1f892A7917",
+  "name": "Analog Devices, Inc.",
+  "ticker": "ADI"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000006064f8EC027f042294",
+  "name": "American Eagle Outfitters, Inc.",
+  "ticker": "AEO"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000896d4cF2f1866d9bCe",
+  "name": "Affirm Holdings, Inc.",
+  "ticker": "AFRM"
+ },
+ {
+  "mainnetToken": "0xb20000000000000000000072B5C2B2D18Ee8A2a5",
+  "name": "C3.ai, Inc.",
+  "ticker": "AI"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000476C5a355AbE1a2794",
+  "name": "Astera Labs, Inc.",
+  "ticker": "ALAB"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000009C1A6794874DdAb197",
+  "name": "Applied Materials, Inc.",
+  "ticker": "AMAT"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000CD7e6b8042cb7c2BB5",
+  "name": "AMC Entertainment Holdings, Inc.",
+  "ticker": "AMC"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000000d8Ce462E99ee7A47B",
+  "name": "Advanced Micro Devices, Inc.",
+  "ticker": "AMD"
+ },
+ {
+  "mainnetToken": "0xB20000000000000000000049d38a179C97E33381",
+  "name": "Amgen Inc.",
+  "ticker": "AMGN"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000002C8b0e3d7Ff26f81a0",
+  "name": "Amkor Technology, Inc.",
+  "ticker": "AMKR"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000E71D4E45D1421251cb",
+  "name": "Arista Networks, Inc.",
+  "ticker": "ANET"
+ },
+ {
+  "mainnetToken": "0xb20000000000000000000019641B253b3e2c8A24",
+  "name": "Abercrombie & Fitch Co.",
+  "ticker": "ANF"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000007Cbdf8fa3861E51721",
+  "name": "Applied Digital Corporation",
+  "ticker": "APLD"
+ },
+ {
+  "mainnetToken": "0xb20000000000000000000006f910a0e7BBD3c168",
+  "name": "AppLovin Corporation",
+  "ticker": "APP"
+ },
+ {
+  "mainnetToken": "0xB20000000000000000000026215D755356E5043f",
+  "name": "Arm Holdings plc",
+  "ticker": "ARM"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000B1a29cF17A1819288a",
+  "name": "AST SpaceMobile, Inc.",
+  "ticker": "ASTS"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000cF62D7125cC77D2F96",
+  "name": "Aurora Innovation, Inc.",
+  "ticker": "AUR"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000Fc737aeA6196aB5a4c",
+  "name": "Broadcom Inc.",
+  "ticker": "AVGO"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000004cc3E96cEb78541d33",
+  "name": "Axon Enterprise, Inc.",
+  "ticker": "AXON"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000Fd10D35a781efB5C2F",
+  "name": "The Boeing Company",
+  "ticker": "BA"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000E3e784CDF88Df2959d",
+  "name": "Bank of America Corporation",
+  "ticker": "BAC"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000747BFfA52Fe2C2510B",
+  "name": "Ball Corporation",
+  "ticker": "BALL"
+ },
+ {
+  "mainnetToken": "0xb20000000000000000000016f9dfe862feBA122b",
+  "name": "Bloom Energy Corporation",
+  "ticker": "BE"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000d2b7D9aeE52F6C6BEf",
+  "name": "Baidu, Inc.",
+  "ticker": "BIDU"
+ },
+ {
+  "mainnetToken": "0xB20000000000000000000077bbd6469ecFE8c0b4",
+  "name": "Biogen Inc.",
+  "ticker": "BIIB"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000ca7C6D1438e7245eb6",
+  "name": "Bilibili Inc.",
+  "ticker": "BILI"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000535fE96f18204BFD96",
+  "name": "Smartbird, Inc.",
+  "ticker": "BIRD"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000eA2df44A307CaB279C",
+  "name": "BitMine Immersion Technologies, Inc.",
+  "ticker": "BMNR"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000003E5e2892158e25DD7b",
+  "name": "Boot Barn Holdings, Inc.",
+  "ticker": "BOOT"
+ },
+ {
+  "mainnetToken": "0xb20000000000000000000024170488e788CBbCb4",
+  "name": "Berkshire Hathaway Inc. Class B",
+  "ticker": "BRK.B"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000001ECFAcCd9047D3B544",
+  "name": "Dutch Bros Inc.",
+  "ticker": "BROS"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000c36ce081Dd09e86cA2",
+  "name": "Anheuser-Busch InBev SA/NV",
+  "ticker": "BUD"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000f215E4C890CFb7176B",
+  "name": "Cheesecake Factory Inc",
+  "ticker": "CAKE"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000001b6e407239EB31EDCf",
+  "name": "CAVA Group, Inc.",
+  "ticker": "CAVA"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000720133EeDF525f93E2",
+  "name": "Cerebras Systems Inc.",
+  "ticker": "CBRS"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000Da9874B62B55e791b5",
+  "name": "Constellation Energy Corporation",
+  "ticker": "CEG"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000004161B4168d03841511",
+  "name": "Celsius Holdings, Inc.",
+  "ticker": "CELH"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000A5E12a1842DfcDb118",
+  "name": "Chewy, Inc.",
+  "ticker": "CHWY"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000008258e8647CEa5F4A19",
+  "name": "Ciena Corporation",
+  "ticker": "CIEN"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000690275843B6e246286",
+  "name": "Cipher Digital Inc.",
+  "ticker": "CIFR"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000bf75A42183508f2614",
+  "name": "Cleveland-Cliffs Inc.",
+  "ticker": "CLF"
+ },
+ {
+  "mainnetToken": "0xb20000000000000000000055e63C4c1cDC6b7A36",
+  "name": "Clover Health Investments, Corp.",
+  "ticker": "CLOV"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000fa63cFFF5c794dbB95",
+  "name": "CleanSpark, Inc.",
+  "ticker": "CLSK"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000003bd46dbdE905508B16",
+  "name": "Comcast Corporation",
+  "ticker": "CMCSA"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000E4A60215E10D6D8c2b",
+  "name": "Chipotle Mexican Grill, Inc.",
+  "ticker": "CMG"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000A8C925F62e6D194715",
+  "name": "Coherent Corp.",
+  "ticker": "COHR"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000A1d16a625A68F38811",
+  "name": "Compass, Inc.",
+  "ticker": "COMP"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000eC622942B76a2d3b21",
+  "name": "ConocoPhillips",
+  "ticker": "COP"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000001aaa9010Cd65f82c5E",
+  "name": "Core Scientific, Inc.",
+  "ticker": "CORZ"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000006432a3a7991e718DBB",
+  "name": "Salesforce, Inc.",
+  "ticker": "CRM"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000431a5C1E48E3b1d130",
+  "name": "Crocs, Inc.",
+  "ticker": "CROX"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000F111184A74720787E6",
+  "name": "CoreWeave, Inc.",
+  "ticker": "CRWV"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000Ffb10718f880A48274",
+  "name": "Carvana Co.",
+  "ticker": "CVNA"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000bf391678bf2e38CedB",
+  "name": "DoorDash, Inc.",
+  "ticker": "DASH"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000002C99976e240eD773E6",
+  "name": "Datadog, Inc.",
+  "ticker": "DDOG"
+ },
+ {
+  "mainnetToken": "0xb20000000000000000000050fE6d1Ef35B02E8fD",
+  "name": "Dell Technologies Inc.",
+  "ticker": "DELL"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000428E3a3eebBb20692B",
+  "name": "Trump Media & Technology Group Corp.",
+  "ticker": "DJT"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000005c41b0018612629072",
+  "name": "Krispy Kreme, Inc.",
+  "ticker": "DNUT"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000A613D12dEAfBBb1Db7",
+  "name": "Duolingo, Inc.",
+  "ticker": "DUOL"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000808E9CCA9ED8e4Da61",
+  "name": "Brinker International, Inc.",
+  "ticker": "EAT"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000006b7f6966EE0453E251",
+  "name": "e.l.f. Beauty, Inc.",
+  "ticker": "ELF"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000FCD9C2A4Ee4A2B5481",
+  "name": "Emerson Electric Co.",
+  "ticker": "EMR"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000007a90b2D9Ed101035A8",
+  "name": "Enphase Energy, Inc.",
+  "ticker": "ENPH"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000CE4f8fC7ba5cA0359b",
+  "name": "Ford Motor Company",
+  "ticker": "F"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000003Fa80315bFd87eFed8",
+  "name": "Figma, Inc.",
+  "ticker": "FIG"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000005A41bef59807119850",
+  "name": "Figure Technology Solutions, Inc.",
+  "ticker": "FIGR"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000ee6fD7De967ea1A0DC",
+  "name": "National Beverage Corp.",
+  "ticker": "FIZZ"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000695b10DD3E1B0EA070",
+  "name": "Fluence Energy, Inc.",
+  "ticker": "FLNC"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000004fc7a0C25178A0D633",
+  "name": "Firefly Aerospace Inc.",
+  "ticker": "FLY"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000b096f2f6021Ac39617",
+  "name": "First Solar, Inc.",
+  "ticker": "FSLR"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000000199aE48796c61909e",
+  "name": "Six Flags Entertainment Corporation",
+  "ticker": "FUN"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000bBA79A25EdfD4B66c0",
+  "name": "The Gap, Inc.",
+  "ticker": "GAP"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000F5049c6a6F3a47348d",
+  "name": "General Electric Company",
+  "ticker": "GE"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000AcccFe56da68b19a0D",
+  "name": "Gilead Sciences, Inc.",
+  "ticker": "GILD"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000008C06c1B3E7590ac982",
+  "name": "Corning Incorporated",
+  "ticker": "GLW"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000006de7888c3FffD803ac",
+  "name": "Galaxy Digital Inc.",
+  "ticker": "GLXY"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000007790ed6E48e06eD935",
+  "name": "GameStop Corp.",
+  "ticker": "GME"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000df14B76C292A32982d",
+  "name": "GitLab Inc.",
+  "ticker": "GTLB"
+ },
+ {
+  "mainnetToken": "0xB20000000000000000000043a599976181Bcf336",
+  "name": "Hims & Hers Health, Inc.",
+  "ticker": "HIMS"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000001FaA7Fa5eF4184eDE5",
+  "name": "Harley-Davidson, Inc.",
+  "ticker": "HOG"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000006F944897540579D3f2",
+  "name": "Robinhood Markets, Inc.",
+  "ticker": "HOOD"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000d8aEccF70906AB125d",
+  "name": "Hewlett Packard Enterprise Company",
+  "ticker": "HPE"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000009a3602cF5d020afA98",
+  "name": "HP Inc.",
+  "ticker": "HPQ"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000f3049F4aa834b23b64",
+  "name": "Hesai Group",
+  "ticker": "HSAI"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000002601C5C94F435da168",
+  "name": "Hertz Global Holdings, Inc.",
+  "ticker": "HTZ"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000006Ee1C139a723872e09",
+  "name": "Hut 8 Corp.",
+  "ticker": "HUT"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000fbC17101E786511A5E",
+  "name": "Hycroft Mining Holding Corporation",
+  "ticker": "HYMC"
+ },
+ {
+  "mainnetToken": "0xB20000000000000000000077D13D6c79B6C11c5A",
+  "name": "ImmunityBio, Inc.",
+  "ticker": "IBRX"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000b387255897C96fA9B1",
+  "name": "Infleqtion, Inc.",
+  "ticker": "INFQ"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000F6b0417af5F52341FC",
+  "name": "Infosys Limited",
+  "ticker": "INFY"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000989432cD85947EE845",
+  "name": "Intuit Inc.",
+  "ticker": "INTU"
+ },
+ {
+  "mainnetToken": "0xb20000000000000000000058F143099d5F79b0ec",
+  "name": "IonQ, Inc.",
+  "ticker": "IONQ"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000002F7Bd112b645574214",
+  "name": "Intuitive Surgical, Inc.",
+  "ticker": "ISRG"
+ },
+ {
+  "mainnetToken": "0xB20000000000000000000042CBbae483635C3774",
+  "name": "Gartner, Inc.",
+  "ticker": "IT"
+ },
+ {
+  "mainnetToken": "0xb20000000000000000000090658e3f9b29E2f5C2",
+  "name": "Johnson & Johnson",
+  "ticker": "JNJ"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000DBa9e310296C1066C0",
+  "name": "KLA Corporation",
+  "ticker": "KLAC"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000ffef181DB6dC5ed6A3",
+  "name": "The Coca-Cola Company",
+  "ticker": "KO"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000a63E35E673e3776B88",
+  "name": "Eastman Kodak Company",
+  "ticker": "KODK"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000A70e43DfF7aCC203B0",
+  "name": "Karman Holdings Inc.",
+  "ticker": "KRMN"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000105A1f43ff3605C5De",
+  "name": "Kohl's Corporation",
+  "ticker": "KSS"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000D61eFD9F54A23ef9eB",
+  "name": "Li Auto Inc.",
+  "ticker": "LI"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000eDA6C2c6F11E0F838f",
+  "name": "Lumentum Holdings Inc",
+  "ticker": "LITE"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000f1a0F91e34892E4718",
+  "name": "Eli Lilly & Co",
+  "ticker": "LLY"
+ },
+ {
+  "mainnetToken": "0xB20000000000000000000034975347FF1848AAb9",
+  "name": "Lam Research Corporation",
+  "ticker": "LRCX"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000989dc22D3656717734",
+  "name": "lululemon athletica inc.",
+  "ticker": "LULU"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000674E1325DBdF06B309",
+  "name": "Intuitive Machines, Inc.",
+  "ticker": "LUNR"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000d5c0393796E92FCAB0",
+  "name": "Southwest Airlines Company",
+  "ticker": "LUV"
+ },
+ {
+  "mainnetToken": "0xB20000000000000000000005717Baa337022c782",
+  "name": "Lyft, Inc.",
+  "ticker": "LYFT"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000a310e034E09186Fb2d",
+  "name": "MARA Holdings, Inc.",
+  "ticker": "MARA"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000d2f4cf2f7DEBB244BB",
+  "name": "McDonald's Corporation",
+  "ticker": "MCD"
+ },
+ {
+  "mainnetToken": "0xB20000000000000000000086ffFb23cBfbb1F1D8",
+  "name": "MongoDB, Inc.",
+  "ticker": "MDB"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000005BCdE0a6926919FEF9",
+  "name": "Monster Beverage Corporation",
+  "ticker": "MNST"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000003958003d801724F9d3",
+  "name": "MP Materials Corp.",
+  "ticker": "MP"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000241fe94fe97FcBf034",
+  "name": "Merck & Co., Inc.",
+  "ticker": "MRK"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000e215e9B76ecBA02468",
+  "name": "Moderna, Inc.",
+  "ticker": "MRNA"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000eC3c4c7395Cc609813",
+  "name": "Marvell Technology, Inc.",
+  "ticker": "MRVL"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000Fd2f87532B90095211",
+  "name": "Micron Technology Inc.",
+  "ticker": "MU"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000005B1E5aD3c6aeaBedDd",
+  "name": "Nordson Corporation",
+  "ticker": "NDSN"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000003AA0410688bAf4Da88",
+  "name": "Newmont Corporation",
+  "ticker": "NEM"
+ },
+ {
+  "mainnetToken": "0xb20000000000000000000058B8c947e44011dFE6",
+  "name": "Netflix Inc",
+  "ticker": "NFLX"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000002D2B5dc53c61f1bA06",
+  "name": "NIO Inc.",
+  "ticker": "NIO"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000005ac674f707E357409c",
+  "name": "Nokia Corporation",
+  "ticker": "NOK"
+ },
+ {
+  "mainnetToken": "0xB20000000000000000000082Cd2C7801305808Df",
+  "name": "ServiceNow, Inc.",
+  "ticker": "NOW"
+ },
+ {
+  "mainnetToken": "0xB20000000000000000000054a4a3659B55272125",
+  "name": "Intellia Therapeutics, Inc.",
+  "ticker": "NTLA"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000C597c476FCf9Aed3a8",
+  "name": "Novavax Inc",
+  "ticker": "NVAX"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000008D5328e9208773dC58",
+  "name": "Novo Nordisk A/S",
+  "ticker": "NVO"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000002a0EC8F8861cE98983",
+  "name": "Navitas Semiconductor Corporation",
+  "ticker": "NVTS"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000009188EDFd2FCc8cc81e",
+  "name": "Oklo Inc.",
+  "ticker": "OKLO"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000002570652530A5E0F771",
+  "name": "Okta, Inc.",
+  "ticker": "OKTA"
+ },
+ {
+  "mainnetToken": "0xB20000000000000000000085367ee92c15B5F613",
+  "name": "ON Semiconductor Corporation",
+  "ticker": "ON"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000259694B27Bf052E7d7",
+  "name": "Opendoor Technologies Inc.",
+  "ticker": "OPEN"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000347AFbA223D7B6b63C",
+  "name": "Oracle Corporation",
+  "ticker": "ORCL"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000314B9f5F580168766a",
+  "name": "Ouster, Inc.",
+  "ticker": "OUST"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000006D02167C4864e72bD2",
+  "name": "UiPath, Inc.",
+  "ticker": "PATH"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000c8A7223510467D8563",
+  "name": "PDD Holdings Inc.",
+  "ticker": "PDD"
+ },
+ {
+  "mainnetToken": "0xB20000000000000000000018FE7eC7d6DfeeB528",
+  "name": "Pfizer Inc",
+  "ticker": "PFE"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000cB6B2f4e33f0471556",
+  "name": "Planet Labs PBC",
+  "ticker": "PL"
+ },
+ {
+  "mainnetToken": "0xb20000000000000000000011b20aebe0Bd567F1c",
+  "name": "Planet Fitness, Inc.",
+  "ticker": "PLNT"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000007d16372840dF4dAbbe",
+  "name": "Palantir Technologies Inc.",
+  "ticker": "PLTR"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000C6dbAe193C95C4E056",
+  "name": "Plug Power Inc.",
+  "ticker": "PLUG"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000008FC2A8C23cf5937b66",
+  "name": "Philip Morris International Inc.",
+  "ticker": "PM"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000a0390525880C1ac72B",
+  "name": "Permian Resources Corporation",
+  "ticker": "PR"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000009272A491812842Aa84",
+  "name": "Peloton Interactive, Inc.",
+  "ticker": "PTON"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000E1b0b17fD671771813",
+  "name": "ProPetro Holding Corp.",
+  "ticker": "PUMP"
+ },
+ {
+  "mainnetToken": "0xB20000000000000000000065ca0F772a5502E976",
+  "name": "Hyperliquid Strategies Inc",
+  "ticker": "PURR"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000450ad3abE5d4846c6E",
+  "name": "PayPal Holdings, Inc.",
+  "ticker": "PYPL"
+ },
+ {
+  "mainnetToken": "0xb20000000000000000000068987dacde1dB79Cd4",
+  "name": "Papa John\u2019s International, Inc.",
+  "ticker": "PZZA"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000000d46361d597f543d06",
+  "name": "D-Wave Quantum Inc.",
+  "ticker": "QBTS"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000005672D78eFF30D24665",
+  "name": "Qualcomm Incorporated",
+  "ticker": "QCOM"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000003963C3bEAA3eba9bfc",
+  "name": "Quantinuum Inc.",
+  "ticker": "QNT"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000bD938fa95e3E20c5A1",
+  "name": "QuantumScape Corporation",
+  "ticker": "QS"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000CA425ab42e07C35bC3",
+  "name": "Quantum Computing Inc.",
+  "ticker": "QUBT"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000000Cd31253817b36f88a",
+  "name": "QXO, Inc.",
+  "ticker": "QXO"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000005bd7AE89b9E6189Bb5",
+  "name": "Roblox Corporation",
+  "ticker": "RBLX"
+ },
+ {
+  "mainnetToken": "0xb20000000000000000000066242d4067724cB7A1",
+  "name": "Reddit, Inc.",
+  "ticker": "RDDT"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000cd7dFaef0423F1f103",
+  "name": "Redwire Corporation",
+  "ticker": "RDW"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000006377b3C06A3e3e9ae5",
+  "name": "Regeneron Pharmaceuticals, Inc.",
+  "ticker": "REGN"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000C22fFF2785Bb27b39A",
+  "name": "Rigetti Computing, Inc.",
+  "ticker": "RGTI"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000bd0C7627b663c581A6",
+  "name": "Riot Platforms, Inc.",
+  "ticker": "RIOT"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000003e4249C65bd6c037d9",
+  "name": "Rivian Automotive, Inc.",
+  "ticker": "RIVN"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000e8E50CBbb9a3861a3C",
+  "name": "Rocket Lab Corporation",
+  "ticker": "RKLB"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000000D3176ee4af1102d",
+  "name": "Rocket Companies, Inc.",
+  "ticker": "RKT"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000252C42b75F49DacF59",
+  "name": "Rockwell Automation, Inc.",
+  "ticker": "ROK"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000e6Eb8A05D09d73DAD5",
+  "name": "RTX Corporation",
+  "ticker": "RTX"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000000F28146Eb28ea2835B",
+  "name": "RUM Group Inc.",
+  "ticker": "RUM"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000b1b9200405Fb52A8cF",
+  "name": "Sunrun Inc.",
+  "ticker": "RUN"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000501Ef81F911eB57656",
+  "name": "Recursion Pharmaceuticals, Inc.",
+  "ticker": "RXRX"
+ },
+ {
+  "mainnetToken": "0xB20000000000000000000017BB66E9301E913A99",
+  "name": "Banco Santander, S.A.",
+  "ticker": "SAN"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000da6F64c306234127E0",
+  "name": "SAP SE",
+  "ticker": "SAP"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000559eC0BEdaacf436eA",
+  "name": "Sharplink, Inc.",
+  "ticker": "SBET"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000C3dE197eAC6faA1e64",
+  "name": "Starbucks Corporation",
+  "ticker": "SBUX"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000003088798F6d0722AaAC",
+  "name": "Sea Limited",
+  "ticker": "SE"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000b57f99Acec3A7490D0",
+  "name": "Sweetgreen, Inc.",
+  "ticker": "SG"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000187f7071D6E321a7d2",
+  "name": "SK hynix Inc.",
+  "ticker": "SKHY"
+ },
+ {
+  "mainnetToken": "0xB20000000000000000000065F11d53A1e442bB84",
+  "name": "Super Micro Computer, Inc.",
+  "ticker": "SMCI"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000001409f816682b7772b7",
+  "name": "The Simply Good Foods Company",
+  "ticker": "SMPL"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000978546Fe604b8dcbC6",
+  "name": "NuScale Power Corporation",
+  "ticker": "SMR"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000003F265aB1f74Dd89AC0",
+  "name": "Snap Inc.",
+  "ticker": "SNAP"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000004AcDC9A922FCfBCc7f",
+  "name": "Snowflake Inc.",
+  "ticker": "SNOW"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000003eF37a7c863DC1482A",
+  "name": "SoFi Technologies, Inc.",
+  "ticker": "SOFI"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000a26326a922FFA87f6C",
+  "name": "Sony Group Corporation",
+  "ticker": "SONY"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000002137743D4a01Fe4e88",
+  "name": "SoundHound AI, Inc.",
+  "ticker": "SOUN"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000964b7F3f335d7e70B5",
+  "name": "Sarepta Therapeutics, Inc.",
+  "ticker": "SRPT"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000001AC12227a8aE0Ef3Ac",
+  "name": "Constellation Brands, Inc.",
+  "ticker": "STZ"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000003FE90a64263B7F9E74",
+  "name": "Smith & Wesson Brands, Inc.",
+  "ticker": "SWBI"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000e0B9460c97F38f412F",
+  "name": "Molson Coors Beverage Company",
+  "ticker": "TAP"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000004217B9b4f6f6aCb7B8",
+  "name": "Atlassian Corporation",
+  "ticker": "TEAM"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000d033253ABB1104107b",
+  "name": "Tempus AI, Inc.",
+  "ticker": "TEM"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000006BC65AF32d24870A2d",
+  "name": "Teradyne, Inc.",
+  "ticker": "TER"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000c715439d0CC5A8c67d",
+  "name": "Target Corporation",
+  "ticker": "TGT"
+ },
+ {
+  "mainnetToken": "0xB20000000000000000000049B9fC3b3c8C9402ff",
+  "name": "The Timken Company",
+  "ticker": "TKR"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000008baF7bb82e4C37743f",
+  "name": "The Trade Desk, Inc.",
+  "ticker": "TTD"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000f720C26062Bc3067Da",
+  "name": "Take-Two Interactive Software, Inc.",
+  "ticker": "TTWO"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000902F48CBa1f39149F7",
+  "name": "Unity Software Inc.",
+  "ticker": "U"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000879A74C76C73a27d71",
+  "name": "Under Armour, Inc.",
+  "ticker": "UAA"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000cAE20cb1446462e24c",
+  "name": "Uber Technologies, Inc.",
+  "ticker": "UBER"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000349ef3Aa93a0897476",
+  "name": "Unilever Plc",
+  "ticker": "UL"
+ },
+ {
+  "mainnetToken": "0xb20000000000000000000053d000bAC95662D1e4",
+  "name": "Ulta Beauty, Inc.",
+  "ticker": "ULTA"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000c367d37d07150182A2",
+  "name": "UnitedHealth Group Incorporated",
+  "ticker": "UNH"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000007A8a3Ab2d3b319036D",
+  "name": "Upstart Holdings, Inc.",
+  "ticker": "UPST"
+ },
+ {
+  "mainnetToken": "0xB20000000000000000000063376b142C0764B489",
+  "name": "Vale S.A.",
+  "ticker": "VALE"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000979eF4Dd6A001b58b1",
+  "name": "Viking Therapeutics, Inc.",
+  "ticker": "VKTX"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000004F13a2441D3C82eE54",
+  "name": "Voyager Technologies, Inc.",
+  "ticker": "VOYG"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000b2E8dBA585B1ffB158",
+  "name": "Vertiv Holdings Co",
+  "ticker": "VRT"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000B92922f6d0c592a456",
+  "name": "Vertex Pharmaceuticals Incorporated",
+  "ticker": "VRTX"
+ },
+ {
+  "mainnetToken": "0xB20000000000000000000079DC24fe2FBD09110f",
+  "name": "Vistra Corp.",
+  "ticker": "VST"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000FEC679b39992F67627",
+  "name": "Valvoline Inc",
+  "ticker": "VVV"
+ },
+ {
+  "mainnetToken": "0xb20000000000000000000089BC72C3E637a02AdB",
+  "name": "Wayfair Inc.",
+  "ticker": "W"
+ },
+ {
+  "mainnetToken": "0xb2000000000000000000008fde21a1F5c69FeC0b",
+  "name": "Western Digital Corporation",
+  "ticker": "WDC"
+ },
+ {
+  "mainnetToken": "0xB20000000000000000000044E3CD7a0E1028E57a",
+  "name": "Wendy's Co",
+  "ticker": "WEN"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000008Df9Bc22Db1d7dA2a5",
+  "name": "Wolfspeed, Inc.",
+  "ticker": "WOLF"
+ },
+ {
+  "mainnetToken": "0xB200000000000000000000b5e07d13B2D68D60Dd",
+  "name": "Petco Health and Wellness Company, Inc.",
+  "ticker": "WOOF"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000e88EFe88D8aDE3f0dA",
+  "name": "WeRide Inc.",
+  "ticker": "WRD"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000432a1d2Bd864ACEc82",
+  "name": "TeraWulf Inc.",
+  "ticker": "WULF"
+ },
+ {
+  "mainnetToken": "0xb20000000000000000000089221e238277d52515",
+  "name": "WW International, Inc.",
+  "ticker": "WW"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000613C15F118DF2b189B",
+  "name": "YETI Holdings, Inc.",
+  "ticker": "YETI"
+ },
+ {
+  "mainnetToken": "0xB2000000000000000000005C8324136dE0f4134a",
+  "name": "YUM! Brands, Inc.",
+  "ticker": "YUM"
+ },
+ {
+  "mainnetToken": "0xb200000000000000000000e2C4CB0F18B68Cc776",
+  "name": "Zebra Technologies Corporation",
+  "ticker": "ZBRA"
+ },
+ {
+  "mainnetToken": "0xB20000000000000000000076A288B15B61Ec78F6",
+  "name": "Zscaler, Inc.",
+  "ticker": "ZS"
+ }
+]

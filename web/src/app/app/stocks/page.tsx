@@ -10,8 +10,8 @@ export default function StocksPage() {
     <main className="mx-auto w-full max-w-xl px-5 pb-10 pt-6">
       <DotText text="STOCKS" dot={6} gap={2} />
       <p className="mt-3 text-gray-500">
-        Coinbase tokenized stocks on Base. Prices are the live Chainlink NAV from Base mainnet; HALO trades testnet tokens that
-        track them on Base Sepolia.
+        Coinbase tokenized stocks on Base. Prices are Coinbase&apos;s live Chainlink NAV where it publishes one, otherwise the live
+        exchange price × the token&apos;s multiplier (the same formula). HALO trades testnet tokens that track them on Base Sepolia.
       </p>
       <Suspense fallback={<p className="mt-6 font-mono text-xs text-gray-500">Loading live prices…</p>}>
         <StockList />
@@ -26,7 +26,8 @@ async function StockList() {
   const all = await getStocks();
   const halo = all.filter((s) => s.halo);
   const others = all.filter((s) => !s.halo);
-  const actions = await Promise.all(halo.map((s) => getCorporateActions(s.symbol)));
+  // Corporate actions are fetched per stock (plus details), so only for the Chainlink-NAV ones.
+  const actions = await Promise.all(halo.map((s) => (s.priceSource === "chainlink-nav" ? getCorporateActions(s.symbol) : [])));
   return (
     <>
       <ul className="mt-6 flex flex-col gap-3">
@@ -79,6 +80,11 @@ function StockRow({ s, action }: { s: Stock; action?: string }) {
           1 token = {s.multiplier.toFixed(s.multiplier === 1 ? 0 : 4)} share{s.multiplier === 1 ? "" : "s"}
         </span>
         {s.halo?.morpho && <span className="rounded-full bg-blue px-2 py-0.5 text-white">Borrow on Morpho</span>}
+        {s.priceSource && (
+          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-gray-500">
+            {s.priceSource === "chainlink-nav" ? "Chainlink NAV" : "exchange price × multiplier"}
+          </span>
+        )}
         {s.stale && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-gray-500">price held{age !== null ? ` ${age}h` : ""}</span>}
         {action && <span className="rounded-full bg-lavender px-2 py-0.5 text-blue">{action} announced</span>}
         {s.pendingMultiplier && (

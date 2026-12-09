@@ -267,7 +267,8 @@ Next.js (TypeScript) PWA · wagmi + viem · Foundry (Solidity) · Neon Postgres 
 | **HaloVault** (one per user) | Holds your money; executes only plans sent by Calliope, signed by Selene **and approved by you** (your signature), checked against ENS rules; records every decision as ENS subnames |
 | **StockMarket** | Buy/sell at the live NAV price ± 0.30%, paid in **real Circle USDC**; refuses stale or zero prices |
 | **Testnet stock tokens + NavMirrorFeed** | Coinbase stocks exist only on Base mainnet (chain 8453), so each testnet token records its real mainnet token and mirrors its real Chainlink NAV + timestamp. The feed doubles as the Morpho oracle |
-| **Morpho Blue (real)** | Borrow/repay/liquidation on the real Morpho Blue on Base Sepolia: USDC markets for all 13 listed stocks (NVDA, AAPL, GOOGL, META, SPCX: the five Morpho lists on mainnet; plus AMZN, ANT, CRCL, INTC, MSFT, MSTR, SNDK, TSLA), AdaptiveCurve IRM, LLTV 77%. Created with `script/AddLoanMarkets.s.sol` |
+| **Morpho Blue (real)** | Borrow/repay/liquidation on the real Morpho Blue on Base Sepolia: USDC markets for all 236 listed stocks, AdaptiveCurve IRM, LLTV 77%. The first 13 via `script/AddLoanMarkets.s.sol`; the other 223 via `StockLister` (`script/AddStocks.s.sol`, chunked) |
+| **Prices for all 236 stocks** | Coinbase publishes a Chainlink NAV feed for 13 tokens; for the other 223 it publishes none (no `nav_price` in its API either). Those use the live exchange price (Nasdaq/NYSE quote, via Yahoo Finance chart data) × the token's Coinbase multiplier, which is the same formula as the NAV, stamped with the real trade time. `MirrorBatch` pushes them in one tx per 50 feeds (`web/scripts/mirror-prices.mjs`) |
 | **HaloVerify (Base Verify)** | BaseVerifyConsumer: provider `x`, `followers gte 0` (any real linked X account, no paid blue check); one X account per borrower; gasless relayed claim |
 
 ---

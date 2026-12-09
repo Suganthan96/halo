@@ -12,6 +12,8 @@ import {IMorpho, MarketParams, MorphoLib} from "../src/interfaces/IMorpho.sol";
 import {HaloVault} from "../src/HaloVault.sol";
 import {HaloRevenue} from "../src/HaloRevenue.sol";
 import {HaloVaultFactory} from "../src/HaloVaultFactory.sol";
+import {StockLister, MirrorBatch} from "../src/StockLister.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 
 /// Runs on a fork of Base Sepolia against the real Morpho Blue, real Circle USDC, the real AdaptiveCurve IRM
 /// and the real Base Verify registry. Only the stock token and its price mirror are HALO's (no real stock
@@ -501,5 +503,49 @@ contract HaloTest is Test {
         vm.expectRevert(NavMirrorFeed.OlderThanCurrent.selector);
         feed.push(1e8, vm.getBlockTimestamp() - 1);
         vm.stopPrank();
+    }
+
+    // ------------------------------------------------- bulk listing (StockLister + MirrorBatch)
+
+    function test_StockListerListsWithRealMorphoMarketAndHandsBackOwnership() public {
+        address relayer = makeAddr("relayer");
+        vm.startPrank(admin);
+        MirrorBatch mb = new MirrorBatch(relayer);
+        StockLister lister = new StockLister(market, factory, morpho, address(usdc), IRM, 0.77e18, address(mb));
+        market.transferOwnership(address(lister));
+        factory.transferOwnership(address(lister));
+        StockLister.Entry[] memory e = new StockLister.Entry[](2);
+        e[0] = StockLister.Entry(address(0xB2000000000000000000000d8Ce462E99ee7A47B), "Advanced Micro Devices", "AMD");
+        e[1] = StockLister.Entry(address(0xb20000000000000000000024170488e788CBbCb4), "Berkshire Hathaway B", "BRK.B");
+        (address[] memory tokens, address[] memory feeds) = lister.add(e);
+        lister.giveBack();
+        vm.stopPrank();
+
+        assertEq(Ownable(address(market)).owner(), admin);
+        assertEq(Ownable(address(factory)).owner(), admin);
+        assertEq(HaloStock(tokens[1]).symbol(), "BRK.Bc");
+        assertEq(HaloStock(tokens[0]).mainnetToken(), address(0xB2000000000000000000000d8Ce462E99ee7A47B));
+        MarketParams memory lm = factory.loanMarket(tokens[0]);
+        assertEq(lm.collateralToken, tokens[0]);
+        assertEq(lm.oracle, feeds[0]);
+        (,,,, uint128 lastUpdate,) = morpho.market(keccak256(abi.encode(lm)));
+        assertGt(lastUpdate, 0); // created on the real Morpho Blue
+
+        // Prices: only the relayer, through MirrorBatch; one bad entry doesn't block the rest.
+        NavMirrorFeed[] memory f = new NavMirrorFeed[](2);
+        f[0] = NavMirrorFeed(feeds[0]);
+        f[1] = NavMirrorFeed(feeds[1]);
+        int256[] memory a = new int256[](2);
+        a[0] = 434.7e8;
+        a[1] = 0; // rejected by the feed
+        uint256[] memory t = new uint256[](2);
+        t[0] = block.timestamp;
+        t[1] = block.timestamp;
+        vm.expectRevert(MirrorBatch.NotOperator.selector);
+        mb.pushMany(f, a, t);
+        vm.prank(relayer);
+        assertEq(mb.pushMany(f, a, t), 1);
+        (uint256 p,) = market.price(tokens[0]);
+        assertEq(p, 434.7e8);
     }
 }

@@ -19,8 +19,9 @@ export async function mirrorPrices() {
   const wallet = createWalletClient({ account, chain: baseSepolia, transport: http(sepoliaRpc) });
   let nonce = await sepolia.getTransactionCount({ address: account.address, blockTag: "pending" });
   const pushed: { ticker: string; price: number; hash: string }[] = [];
-  for (const [ticker, s] of Object.entries(dep.stocks)) {
-    const [, answer, , updatedAt] = await mainnet.readContract({ address: s.mainnetFeed, abi, functionName: "latestRoundData" });
+  // Chainlink-NAV stocks only; exchange-priced ones are pushed in batches by scripts/mirror-prices.mjs.
+  for (const [ticker, s] of Object.entries(dep.stocks).filter(([, s]) => s.mainnetFeed)) {
+    const [, answer, , updatedAt] = await mainnet.readContract({ address: s.mainnetFeed!, abi, functionName: "latestRoundData" });
     const [, , , mirrored] = await sepolia.readContract({ address: s.feed, abi, functionName: "latestRoundData" });
     if (answer <= 0n || updatedAt <= mirrored) continue;
     const hash = await wallet.writeContract({ address: s.feed, abi, functionName: "push", args: [answer, updatedAt], nonce: nonce++ });

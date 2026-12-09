@@ -1,6 +1,6 @@
 import { cacheLife } from "next/cache";
 import { createPublicClient, http, parseAbi, type Address } from "viem";
-import { base } from "viem/chains";
+import { base, baseSepolia } from "viem/chains";
 import deployments from "./deployments.json";
 
 // Coinbase tokenized stocks — Base docs: sdks/tokenized-stocks (overview + API reference) and
@@ -65,6 +65,8 @@ export type Stock = {
   pendingMultiplier?: { multiplier: number; effectiveAt: number };
   paused: string[];
   feed?: Address;
+  /** chainlink-nav: Coinbase's NAV feed. market: live exchange price × multiplier (no Coinbase NAV published). */
+  priceSource?: "chainlink-nav" | "market";
   price?: number; // NAV per token (total-return: underlying × multiplier)
   underlyingPrice?: number; // price ÷ multiplier
   updatedAt?: number;
@@ -96,7 +98,17 @@ const client = createPublicClient({
   batch: { multicall: true },
 });
 
-const haloStocks = (deployments as unknown as { stocks: Record<string, { token: Address; feed: Address; morphoMarketId?: string }> }).stocks;
+const sepolia = createPublicClient({
+  chain: baseSepolia,
+  transport: http(process.env.BASE_SEPOLIA_RPC || "https://sepolia.base.org"),
+  batch: { multicall: true },
+});
+
+const haloStocks = (
+  deployments as unknown as {
+    stocks: Record<string, { token: Address; feed: Address; morphoMarketId?: string; priceSource?: "market" }>;
+  }
+).stocks;
 
 async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(`${API}${path}`, { headers: { accept: "application/json" } });
@@ -153,6 +165,25 @@ async function readFeeds(feeds: Address[]): Promise<Record<string, FeedRead>> {
   return out;
 }
 
+/**
+ * Stocks Coinbase lists without a NAV feed: HALO's mirror feed on Base Sepolia carries the live exchange
+ * price × the token's multiplier, stamped with the real trade time (scripts/mirror-prices.mjs).
+ */
+async function readMirrorFeeds(feeds: Address[]): Promise<Record<string, FeedRead>> {
+  "use cache";
+  cacheLife({ stale: 30, revalidate: 60, expire: 600 });
+  const out: Record<string, FeedRead> = {};
+  await Promise.all(
+    feeds.map(async (feed) => {
+      try {
+        const [, answer, , updatedAt] = await sepolia.readContract({ address: feed, abi: FEED_ABI, functionName: "latestRoundData" });
+        if (answer > 0n) out[feed.toLowerCase()] = { price: Number(answer) / 1e8, updatedAt: Number(updatedAt) };
+      } catch {}
+    }),
+  );
+  return out;
+}
+
 /** Pending ERC-8056 multiplier updates (split / dividend scheduled but not yet effective). */
 async function readPendingMultipliers(tokens: Address[]) {
   "use cache";
@@ -177,26 +208,29 @@ async function readPendingMultipliers(tokens: Address[]) {
 export async function getStocks(): Promise<Stock[]> {
   const catalog = await getCatalog();
   const withFeed = catalog.filter((t) => t.feed);
-  const [reads, pending] = await Promise.all([
+  const marketPriced = Object.values(haloStocks).filter((h) => h.priceSource === "market").map((h) => h.feed);
+  const [reads, mirrorReads, pending] = await Promise.all([
     readFeeds(withFeed.map((t) => t.feed as Address)),
+    readMirrorFeeds(marketPriced),
     readPendingMultipliers(catalog.filter((t) => haloStocks[t.symbol.replace(/c$/, "")]).map((t) => t.contract_address as Address)),
   ]);
   const nowSec = Math.floor(Date.now() / 1000);
   return catalog
     .map((t): Stock => {
       const ticker = t.symbol.replace(/c$/, "");
-      const r = t.feed ? reads[t.feed.toLowerCase()] : undefined;
+      const h = haloStocks[ticker];
+      const fromMarket = !t.feed && h?.priceSource === "market";
+      const r = t.feed ? reads[t.feed.toLowerCase()] : fromMarket ? mirrorReads[h.feed.toLowerCase()] : undefined;
       const paused = (t.paused_features ?? []).map((i) => PAUSED_FEATURE[i] ?? String(i));
       const stale = !r || nowSec - r.updatedAt > MAX_PRICE_AGE;
       const multiplier = t.multiplier ?? 1;
-      const whyNot = !t.feed
+      const whyNot = !t.feed && !fromMarket
         ? "No live price feed yet"
         : !r
           ? "Price feed unavailable"
           : paused.includes("TRANSFER")
             ? "Transfers paused by the issuer"
             : undefined;
-      const h = haloStocks[ticker];
       return {
         address: t.contract_address as Address,
         symbol: t.symbol,
@@ -214,6 +248,7 @@ export async function getStocks(): Promise<Stock[]> {
         pendingMultiplier: pending[t.contract_address.toLowerCase()],
         paused,
         feed: t.feed as Address | undefined,
+        priceSource: t.feed ? "chainlink-nav" : fromMarket ? "market" : undefined,
         price: r?.price,
         underlyingPrice: r ? r.price / multiplier : undefined,
         updatedAt: r?.updatedAt,
