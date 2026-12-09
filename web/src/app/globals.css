@@ -177,3 +177,9 @@ html {
 .navlink:hover {
   background-size: 100% 1px;
 }
+
+/* Landing: faint dot grid behind light sections, echoing the hero's dots. */
+.dot-grid {
+  background-image: radial-gradient(color-mix(in srgb, var(--blue) 14%, transparent) 1.2px, transparent 1.3px);
+  background-size: 22px 22px;
+}

@@ -9,6 +9,7 @@ import { VoiceChart } from "@/components/landing/voice-chart";
 import { LiveStocks } from "@/components/landing/live-stocks";
 import { LtvGauge } from "@/components/landing/ltv-gauge";
 import { Reveal, ScrollWords } from "@/components/landing/reveal";
+import { OrbsDemo } from "@/components/landing/orbs-demo";
 import { DISCLAIMER } from "@/lib/stocks";
 import deployments from "@/lib/deployments.json";
 
@@ -18,9 +19,13 @@ const GITHUB = "https://github.com/Suganthan96/halo";
 
 function Kicker({ n, children }: { n: string; children: React.ReactNode }) {
   return (
-    <p className="font-mono text-xs uppercase tracking-widest text-blue">
-      {n} · {children}
-    </p>
+    <div className="flex items-center gap-3 text-blue">
+      <div className="w-9 shrink-0">
+        <DotText text={n} dot={4} gap={1} color="currentColor" />
+      </div>
+      <span aria-hidden className="h-px w-8 bg-current opacity-30" />
+      <p className="font-mono text-xs uppercase tracking-widest">{children}</p>
+    </div>
   );
 }
 
@@ -103,10 +108,16 @@ export default function Home() {
       </section>
 
       {/* ── 3. Agents ────────────────────────────────────── */}
-      <section id="agents" className="mx-auto max-w-6xl px-5 py-24 lg:px-8 lg:py-32">
+      <section id="agents" className="dot-grid">
+      <div className="mx-auto max-w-6xl px-5 py-24 lg:px-8 lg:py-32">
         <Reveal>
           <Kicker n="02">Meet the agents</Kicker>
           <H2>One talks. One says no.</H2>
+        </Reveal>
+        <Reveal delay={80}>
+          <div className="mt-10">
+            <OrbsDemo />
+          </div>
         </Reveal>
         <div className="mt-12 grid gap-5 lg:grid-cols-2">
           {[
@@ -149,10 +160,11 @@ export default function Home() {
             </Reveal>
           ))}
         </div>
+      </div>
       </section>
 
       {/* ── 4. Live stocks ───────────────────────────────── */}
-      <section id="stocks" className="py-24 lg:py-32">
+      <section id="stocks" className="dot-grid py-24 lg:py-32">
         <div className="mx-auto max-w-6xl px-5 lg:px-8">
           <Reveal>
             <Kicker n="03">Real stocks, live</Kicker>

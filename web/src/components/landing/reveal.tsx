@@ -56,11 +56,11 @@ export function ScrollWords({ text }: { text: string }) {
   const [ref, p] = useScrollProgress<HTMLDivElement>();
   const words = text.split(" ");
   return (
-    <div ref={ref} className="relative h-[180vh]">
+    <div ref={ref} className="relative h-[180vh] bg-blue">
       <div className="sticky top-0 flex h-screen items-center">
         <p className="mx-auto max-w-5xl px-6 font-sticker text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-6xl lg:text-7xl">
           {words.map((w, i) => (
-            <span key={i} className="transition-colors duration-300" style={{ color: i / words.length < p * 1.15 ? "var(--blue)" : "var(--gray-100)" }}>
+            <span key={i} className="transition-colors duration-300" style={{ color: i / words.length < p * 1.15 ? "#fff" : "rgba(255,255,255,0.16)" }}>
               {w}{" "}
             </span>
           ))}
