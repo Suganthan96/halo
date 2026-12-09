@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { toBasename, upsertBasename } from "@/lib/basenames";
 import { decodeEventLog, isErc6492Signature, parseErc6492Signature, recoverTypedDataAddress, type Address, type Hex } from "viem";
 import { openTicket } from "@/lib/agents/agents";
 import { runChecks } from "@/lib/agents/checks";
@@ -110,6 +112,25 @@ export async function POST(req: Request) {
       client.readContract({ address: dep.names, abi: haloNamesAbi, functionName: "name", args: [dNode] }),
       client.readContract({ address: dep.names, abi: haloNamesAbi, functionName: "text", args: [txNode, "halo.result"] }),
     ]);
+    // Mirror the decision onto Basenames: d<id>.<user>.halo.basetest.eth. After the response.
+    after(async () => {
+      try {
+        const seleneNode = await client.readContract({ address: dep.names, abi: haloNamesAbi, functionName: "namehashOf", args: [dNode, "selene"] });
+        const [headline, verdict] = await Promise.all([
+          client.readContract({ address: dep.names, abi: haloNamesAbi, functionName: "text", args: [dNode, "description"] }),
+          client.readContract({ address: dep.names, abi: haloNamesAbi, functionName: "text", args: [seleneNode, "halo.verdict"] }),
+        ]);
+        await upsertBasename(toBasename(name), vault, {
+          description: headline,
+          "halo.verdict": verdict,
+          "halo.result": result,
+          "halo.txhash": hash,
+          "halo.name": name,
+        });
+      } catch (e) {
+        console.error("basename", (e as Error).message);
+      }
+    });
     return Response.json({
       ok: true,
       txHash: hash,

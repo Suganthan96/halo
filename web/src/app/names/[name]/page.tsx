@@ -4,6 +4,7 @@ import Link from "next/link";
 import { zeroAddress, type Address } from "viem";
 import { DotText } from "@/components/dot-text";
 import { readName, nameHref } from "@/lib/names";
+import { basenameUrl } from "@/lib/names-href";
 import { dep } from "@/lib/chain";
 
 const scan = "https://sepolia.basescan.org";
@@ -63,6 +64,16 @@ async function NameCard({ params }: { params: Promise<{ name: string }> }) {
     ["Namehash", <code key="h" className="break-all text-xs">{v.node}</code>],
     ["Resolver", <Addr key="r" a={dep.names} label={`HaloNames ${dep.names.slice(0, 6)}…${dep.names.slice(-4)}`} />],
   ];
+  rows.push([
+    "Basename",
+    v.basename ? (
+      <a key="b" className="text-blue underline" href={basenameUrl(v.basename.name)} target="_blank" rel="noreferrer">
+        {v.basename.name} ↗
+      </a>
+    ) : (
+      "not mirrored to Basenames"
+    ),
+  ]);
   if (v.parent) rows.push(["Parent", <NameLink key="p" name={v.parent} />]);
   if (v.agentKey) rows.push(["ERC-8004", <Link key="e" className="text-blue underline" href={`/agents/${v.agentKey}`}>agent identity →</Link>]);
   if (v.user) {

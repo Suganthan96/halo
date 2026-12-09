@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { nameHref } from "@/lib/names-href";
+import { basenameUrl, nameHref, toBasename } from "@/lib/names-href";
 
 import { useEffect, useState } from "react";
 import { DotText } from "@/components/dot-text";
@@ -124,6 +124,9 @@ export function VaultPanel({ saved, view, onReset }: { saved: SavedVault; view: 
           <Link href={nameHref(saved.name)} className="text-blue underline">
             {saved.name}
           </Link>
+          <a href={basenameUrl(toBasename(saved.name))} target="_blank" rel="noreferrer" className="hover:text-blue" title="Public Basename on Base Sepolia">
+            {toBasename(saved.name).replace(/\.halo\.basetest\.eth$/, "")}.halo.basetest.eth ↗
+          </a>
           <a href={`https://sepolia.basescan.org/address/${saved.address}`} target="_blank" rel="noreferrer" className="hover:text-blue">
             vault ↗
           </a>

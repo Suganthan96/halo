@@ -2,6 +2,8 @@ import { namehash, zeroAddress, type Address, type Hex } from "viem";
 import { client, dep } from "./chain";
 import { haloNamesAbi } from "./abi";
 import ERC8004 from "./deployments.json";
+import { basenameAddr } from "./basenames";
+import { toBasename } from "./names-href";
 
 /** Record keys HALO writes (ENSIP-5 text records + ENSIP-26 agent records + HALO's decision records). */
 const KEYS = [
@@ -33,6 +35,8 @@ export type NameView = {
   parent?: string;
   children: string[];
   kind: "root" | "agent" | "user" | "decision" | "decision-part" | "other";
+  /** Public Basename on Base Sepolia, when it has been created. */
+  basename?: { name: string; addr: Address };
   agentKey?: "calliope" | "selene";
   user?: {
     vault: Address;
@@ -66,6 +70,9 @@ export async function readName(raw: string): Promise<NameView> {
     children: [],
     kind: "other",
   };
+  const bn = toBasename(name);
+  const bnAddr = bn !== name ? await basenameAddr(bn) : undefined;
+  if (bnAddr && bnAddr !== zeroAddress) view.basename = { name: bn, addr: bnAddr };
   const agents = (ERC8004 as unknown as { erc8004?: { agents: Record<string, unknown> } }).erc8004?.agents ?? {};
   if (name === "halo.eth") {
     view.kind = "root";

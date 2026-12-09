@@ -30,6 +30,7 @@ export default async function AgentPage({ params }: { params: Promise<{ agent: s
     ["Owner", <a key="o" className="underline" href={`${scan}/address/${a.owner}`} target="_blank" rel="noreferrer">{a.owner}</a>],
     ["Agent wallet", a.wallet ? <code key="w">{a.wallet}</code> : "—"],
     ["ENS", a.ens ? <Link key="n" className="underline" href={`/names/${a.ens}`}>{a.ens}</Link> : "—"],
+    ["Basename", <a key="b" className="underline" href={`https://www.base.org/name/${a.key}.halo.basetest.eth`} target="_blank" rel="noreferrer">{a.key}.halo.basetest.eth ↗</a>],
     ["Active", r.active ? "yes" : "no"],
     ["Trust", (r.supportedTrust ?? []).join(", ") || "—"],
     ["x402", r.x402Support ? "supported" : "—"],
