@@ -331,7 +331,7 @@ contract HaloTest is Test {
         vm.expectRevert(); // real SignerRegistry: InvalidSignature
         verify.claim(keccak256("x:alice"), uint40(vm.getBlockTimestamp() + 1 days), hex"1234");
         assertEq(verify.provider(), "x");
-        assertEq(verify.conditions()[0].name, "verified");
+        assertEq(verify.conditions()[0].name, "followers");
     }
 
     function test_BorrowNeedsVerifiedOwnerWhenGateOn() public {

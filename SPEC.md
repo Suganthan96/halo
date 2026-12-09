@@ -306,7 +306,7 @@ Market updates can be muted ("Hey Calliope, no market updates"); liquidation ale
 
 ### 8.2 Base Verify: "assign user attributes" (docs: assign-user-attributes)
 - **Verify Users Onchain** runs on **Base Sepolia only**, no API key. SignerRegistry: `0x4f15593fbF7e3491d15080e1610E7AF8deBA1a02`.
-- **Use in Halo:** **HaloVerify** implements `BaseVerifyConsumer` (`REGISTRY`, `provider()` = `x`, `conditions()` = `verified eq true`, `cutoffBlock()`). Borrowing needs a one-time claim:
+- **Use in Halo:** **HaloVerify** implements `BaseVerifyConsumer` (`REGISTRY`, `provider()` = `x`, `conditions()` = `followers gte 0` (any linked X account; one per person), `cutoffBlock()`). Borrowing needs a one-time claim:
   1. User signs a SIWE message (statement exactly *"Claim eligibility for a Base Verify onchain benefit."*, `chainId 84532`, resource `eip155:84532:<HaloVerify>`).
   2. App `POST https://verify.base.dev/v1/onchain_verifications` with `{ message, signature }` → `{ identityHash, expiration, signature }`.
   3. HALO relays `HaloVerify.claimFor(user, identityHash, expiration, signature)` (the signature is bound to the user) → stores `identityHash`; the vault checks `isVerified(owner)` before every BORROW.

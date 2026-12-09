@@ -73,7 +73,7 @@ export function VerifyX({ vault }: { vault: Address }) {
       return;
     }
     setState("no");
-    setMsg(r.reason === "conditions_not_satisfied" ? "Your X account isn't verified (blue check needed)." : r.reason);
+    setMsg(r.reason === "conditions_not_satisfied" ? "Base Verify says this X account doesn’t meet the rule." : r.reason);
   }, [check]);
 
   useEffect(() => {

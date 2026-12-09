@@ -268,7 +268,7 @@ Next.js (TypeScript) PWA · wagmi + viem · Foundry (Solidity) · Neon Postgres 
 | **StockMarket** | Buy/sell at the live NAV price ± 0.30%, paid in **real Circle USDC**; refuses stale or zero prices |
 | **Testnet stock tokens + NavMirrorFeed** | Coinbase stocks exist only on Base mainnet (chain 8453), so each testnet token records its real mainnet token and mirrors its real Chainlink NAV + timestamp. The feed doubles as the Morpho oracle |
 | **Morpho Blue (real)** | Borrow/repay/liquidation on the real Morpho Blue on Base Sepolia: USDC markets for NVDA, AAPL, GOOGL, META, SPCX (the five Morpho lists on mainnet), AdaptiveCurve IRM, LLTV 77% |
-| **HaloVerify (Base Verify)** | BaseVerifyConsumer: provider `x`, `verified eq true`; one X account per borrower; gasless relayed claim |
+| **HaloVerify (Base Verify)** | BaseVerifyConsumer: provider `x`, `followers gte 0` (any real linked X account, no paid blue check); one X account per borrower; gasless relayed claim |
 
 ---
 
@@ -370,7 +370,7 @@ Calliope and Selene are registered in the official ERC-8004 IdentityRegistry on 
 | HaloVaultFactory | `0x837FA01800a75cA0435b30761355cb259022fe7b` |
 | HaloVault implementation | `0xaa5953527F2dc7eCe723f15909323Bb5C6B242Be` |
 | StockMarket | `0x3bD3794B120Dbe1cbf85d2C870b84DefFC618f14` |
-| HaloVerify (Base Verify consumer) | `0xA2bA3e439584717F90aD48E1aBE73e276057F6B9` |
+| HaloVerify (Base Verify consumer) | `0xD684ad8E765aD7894812d5BAf04Ff1dBF2bdA08E` |
 | **Circle USDC (real)** | `0x036CbD53842c5426634e7929541eC2318f3dCF7e` |
 | **Morpho Blue (real)** | `0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb` |
 | **AdaptiveCurve IRM (real)** | `0x46415998764C29aB2a25CbeA6254146D50D22687` |

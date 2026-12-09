@@ -9,8 +9,8 @@ interface ISignerRegistry {
 
 /// @title HaloVerify
 /// @notice Base Verify onchain consumer (same interface as BaseVerifyConsumer in the Base docs).
-/// Policy: provider "x", condition verified == true. One verified X account can back only one address
-/// (deduped on identityHash). HALO vaults may borrow only when their owner is verified here.
+/// Policy: provider "x", condition followers >= 0, i.e. any real X account linked through Base Verify
+/// (no paid blue check needed). One X account can back only one address (deduped on identityHash). HALO vaults may borrow only when their owner is verified here.
 /// Flow: the user signs a SIWE message naming this contract (statement "Claim eligibility for a Base Verify
 /// onchain benefit.", chainId 84532, resource eip155:84532:<this>) → POST /v1/onchain_verifications →
 /// `claim(identityHash, expiration, signature)`.
@@ -43,7 +43,7 @@ contract HaloVerify {
 
     function conditions() external pure returns (Condition[] memory c) {
         c = new Condition[](1);
-        c[0] = Condition("verified", "eq", "true");
+        c[0] = Condition("followers", "gte", "0");
     }
 
     function cutoffBlock() external pure returns (uint256) {
