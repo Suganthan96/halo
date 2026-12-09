@@ -1,0 +1,55 @@
+import { isAddress, type Address, type Hex } from "viem";
+import { builderSuffix, calliopeWallet, client, dep } from "@/lib/chain";
+import { haloVerifyAbi } from "@/lib/abi";
+
+/**
+ * Base Verify onchain flow (docs: sdks/base-verify/verify-users-onchain).
+ * GET  ?address=0x…  → { verified }
+ * POST { message, signature, address } → forwards the SIWE to verify.base.dev, then Calliope relays
+ *      HaloVerify.claimFor(user, identityHash, expiration, signature).
+ */
+export async function GET(req: Request) {
+  const a = new URL(req.url).searchParams.get("address");
+  if (!a || !isAddress(a)) return Response.json({ error: "address required" }, { status: 400 });
+  const verified = await client.readContract({ address: dep.verify, abi: haloVerifyAbi, functionName: "isVerified", args: [a] });
+  return Response.json({ verified, contract: dep.verify });
+}
+
+export async function POST(req: Request) {
+  const body = (await req.json().catch(() => ({}))) as { message?: string; signature?: Hex; address?: string };
+  if (!body.message || !body.signature || !body.address || !isAddress(body.address)) {
+    return Response.json({ ok: false, error: "missing message/signature/address" }, { status: 400 });
+  }
+  const r = await fetch("https://verify.base.dev/v1/onchain_verifications", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ message: body.message, signature: body.signature }),
+  });
+  const data = (await r.json().catch(() => ({}))) as {
+    identityHash?: Hex;
+    expiration?: number;
+    signature?: Hex;
+    message?: string;
+    error?: string;
+  };
+  if (!r.ok) {
+    const reason = data.message ?? data.error ?? `status ${r.status}`;
+    // verification_not_found / needs_reauth → the user links X at verify.base.dev, then retries.
+    return Response.json({ ok: false, reason, redirect: /not_found|needs_reauth/.test(reason) }, { status: 200 });
+  }
+  try {
+    const w = calliopeWallet();
+    const { request } = await client.simulateContract({
+      account: w.account,
+      address: dep.verify,
+      abi: haloVerifyAbi,
+      functionName: "claimFor",
+      args: [body.address as Address, data.identityHash!, data.expiration!, data.signature!],
+    });
+    const hash = await w.writeContract({ ...request, dataSuffix: builderSuffix() });
+    await client.waitForTransactionReceipt({ hash });
+    return Response.json({ ok: true, txHash: hash });
+  } catch (e) {
+    return Response.json({ ok: false, reason: (e as { shortMessage?: string }).shortMessage ?? "claim failed" });
+  }
+}

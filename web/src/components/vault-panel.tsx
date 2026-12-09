@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { DotText } from "@/components/dot-text";
 import { deviceAccount, saveVault, type SavedVault } from "@/lib/device";
+import { VerifyX } from "@/components/verify-x";
 
 export type VaultView = {
   name: string;
@@ -118,6 +119,7 @@ export function VaultPanel({ saved, view, onReset }: { saved: SavedVault; view: 
           </a>
         </div>
       )}
+      {!empty && <VerifyX />}
       <button onClick={onReset} className="mt-3 font-mono text-[11px] text-gray-500 hover:text-danger">
         use another vault
       </button>

@@ -51,13 +51,23 @@ contract HaloVerify {
     }
 
     function claim(bytes32 identityHash, uint40 expiration, bytes calldata signature) external {
-        if (verified[msg.sender]) revert AlreadyVerified();
+        _claim(msg.sender, identityHash, expiration, signature);
+    }
+
+    /// @notice Gasless claim relayed by HALO. Safe: the Base Verify signature is bound to `user` (and to this
+    /// contract), so a relayer can only ever verify the wallet that signed the SIWE message.
+    function claimFor(address user, bytes32 identityHash, uint40 expiration, bytes calldata signature) external {
+        _claim(user, identityHash, expiration, signature);
+    }
+
+    function _claim(address user, bytes32 identityHash, uint40 expiration, bytes calldata signature) internal {
+        if (verified[user]) revert AlreadyVerified();
         if (identityOwner[identityHash] != address(0)) revert IdentityUsed();
-        // Reverts VerificationExpired / InvalidSignature / NotSigner; binds msg.sender as the wallet.
-        REGISTRY.verifyVerification(msg.sender, identityHash, expiration, signature);
-        identityOwner[identityHash] = msg.sender;
-        verified[msg.sender] = true;
-        emit Verified(msg.sender, identityHash);
+        // Reverts VerificationExpired / InvalidSignature / NotSigner.
+        REGISTRY.verifyVerification(user, identityHash, expiration, signature);
+        identityOwner[identityHash] = user;
+        verified[user] = true;
+        emit Verified(user, identityHash);
     }
 
     function isVerified(address human) external view returns (bool) {
