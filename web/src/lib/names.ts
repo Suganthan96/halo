@@ -8,7 +8,7 @@ import { BASENAMES } from "./basenames-const";
  * HALO's names are real Basenames on Base Sepolia (*.basetest.eth), read live from Base's registry and L2Resolver:
  *  - calliope.basetest.eth / selene.basetest.eth: the agents' identity (the vault checks their address records)
  *  - alice.basetest.eth: a user's vault, with the rules the vault enforces as text records
- *  - 33.calliope.basetest.eth: decision #33, written by the vault in the same transaction as the trade
+ *  - 33-calliope.basetest.eth: decision #33, its own top-level Basename, written by the vault with the trade
  */
 const KEYS = [
   "description", "url", "agent-context", "agent-endpoint[web]", "erc8004",
@@ -82,10 +82,12 @@ export async function readName(raw: string): Promise<NameView> {
     if (labels[0] in agents) view.agentKey = labels[0] as "calliope" | "selene";
     if (labels[0] === "calliope") {
       const total = Number(await client.readContract({ ...h, functionName: "decisionTotal" }));
-      view.children = Array.from({ length: Math.min(total, 50) }, (_, i) => `${total - i}.calliope.basetest.eth`);
+      const ids = Array.from({ length: Math.min(total, 50) }, (_, i) => BigInt(total - i));
+      view.children = await Promise.all(ids.map((id) => decisionName(id)));
     }
-  } else if (labels.length === 4 && labels[1] === "calliope" && /^\d+$/.test(labels[0])) {
+  } else if ((labels.length === 3 && /^\d+-calliope$/.test(labels[0])) || (labels.length === 4 && labels[1] === "calliope" && /^\d+$/.test(labels[0]))) {
     view.kind = "decision";
+    view.parent = "calliope.basetest.eth";
   } else if (labels.length === 3) {
     const vault = await client.readContract({ ...h, functionName: "vaultOf", args: [node] });
     if (vault !== zeroAddress) {
@@ -117,10 +119,16 @@ export async function readName(raw: string): Promise<NameView> {
         paused,
         decisions: c,
       };
-      view.children = ids.map((id) => `${id}.calliope.basetest.eth`);
+      view.children = await Promise.all(ids.map((id) => decisionName(id)));
     }
   }
   return view;
+}
+
+/** Name of decision `id`: `<id>-calliope.basetest.eth` (or `<id>.calliope.basetest.eth` if that was squatted). */
+async function decisionName(id: bigint) {
+  const node = await client.readContract({ ...h, functionName: "decisionNodeOf", args: [id] });
+  return client.readContract({ ...h, functionName: "name", args: [node] });
 }
 
 export { nameHref } from "./names-href";

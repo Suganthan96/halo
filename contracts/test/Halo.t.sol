@@ -187,7 +187,7 @@ contract HaloTest is Test {
         assertEq(id, 1);
 
         bytes32 d = names.decisionNode(alice, 1);
-        assertEq(names.name(d), "1.calliope.basetest.eth");
+        assertEq(names.name(d), "1-calliope.basetest.eth"); // top-level: base.org shows it
         IL2Resolver res = IL2Resolver(BN_RESOLVER);
         assertEq(IBaseRegistry(BN_REGISTRY).owner(d), address(names)); // a real Basename sub-name
         assertEq(res.addr(d), address(vault));
@@ -205,6 +205,21 @@ contract HaloTest is Test {
         vm.prank(calliope);
         vm.expectRevert(HaloBasenames.AlreadySet.selector);
         vault.attachTxHash(1, "0xdef");
+    }
+
+    function test_SquattedDecisionNameFallsBackAndTradeStillRuns() public {
+        address squatter = makeAddr("squatter");
+        vm.deal(squatter, 1 ether);
+        bytes[] memory noData = new bytes[](0);
+        vm.prank(squatter);
+        BnController(BN_CONTROLLER).register{value: 0.01 ether}(
+            BnController.RegisterRequest("1-calliope", squatter, 365 days, BN_RESOLVER, noData, false)
+        );
+        (uint256 out, uint256 id) = run(plan(1, 20e6, 0), approvalKey);
+        assertGt(out, 0);
+        bytes32 d = names.decisionNode(alice, id);
+        assertEq(names.name(d), "1.calliope.basetest.eth");
+        assertEq(IL2Resolver(BN_RESOLVER).text(d, "halo.kind"), "BUY");
     }
 
     function test_DecisionLogCannotBeEdited() public {
@@ -583,4 +598,17 @@ contract HaloTest is Test {
 
 interface BnRegistry {
     function setOwner(bytes32 node, address owner) external;
+}
+
+interface BnController {
+    struct RegisterRequest {
+        string name;
+        address owner;
+        uint256 duration;
+        address resolver;
+        bytes[] data;
+        bool reverseRecord;
+    }
+
+    function register(RegisterRequest calldata request) external payable;
 }

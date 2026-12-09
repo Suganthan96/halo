@@ -227,7 +227,7 @@ export default function Home() {
           <Kicker n="06">Every decision on chain</Kicker>
           <H2>Your history is a set of names nobody can edit.</H2>
           <p className="mt-4 max-w-2xl text-lg text-gray-500">
-            Each approved plan becomes a real Basename, like 33.calliope.basetest.eth, with who proposed, what Selene decided, how
+            Each approved plan becomes a real Basename, like 33-calliope.basetest.eth, with who proposed, what Selene decided, how
             you approved and what happened. Your rules live on your own Basename, and the vault reads them on every trade. This one is real, read live from Base Sepolia:
           </p>
         </Reveal>

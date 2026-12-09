@@ -8,6 +8,10 @@ interface IBaseRegistry {
     function setSubnodeRecord(bytes32 node, bytes32 label, address owner, address resolver, uint64 ttl) external;
 }
 
+interface IRegistrySetOwner {
+    function setOwner(bytes32 node, address owner) external;
+}
+
 interface IL2Resolver {
     function addr(bytes32 node) external view returns (address payable);
     function text(bytes32 node, string calldata key) external view returns (string memory);
@@ -38,8 +42,8 @@ interface IBaseRegistrarController {
 ///    whose signature counts. Rotating a key there changes it for every vault at once.
 ///  - Rules: text records on the user's Basename (`alice.basetest.eth`), e.g. `halo.maxTradeUsd` = "100".
 ///    The vault parses them on every trade. Tightening is instant; loosening waits 24 hours.
-///  - Decisions: `<n>.calliope.basetest.eth`, one per executed plan, written in the same transaction as the trade
-///    and never editable afterwards (only a write-once tx hash is added).
+///  - Decisions: `<n>-calliope.basetest.eth`, a top-level Basename (so base.org shows it) registered for each
+///    executed plan in the same transaction as the trade, never editable afterwards (only a write-once tx hash).
 /// Same interface the vault used with HaloNames, so the vault's checks are unchanged.
 contract HaloBasenames {
     using Strings for uint256;
@@ -107,6 +111,7 @@ contract HaloBasenames {
     mapping(bytes32 user => mapping(uint256 i => uint256 n)) public decisionOf; // user's i-th decision → n
     mapping(bytes32 dNode => address) public decisionVault;
     mapping(bytes32 dNode => bool) private _txAttached;
+    mapping(uint256 id => bytes32) public decisionNodeOf;
 
     // ---------------------------------------------------------------- events / errors
 
@@ -185,7 +190,7 @@ contract HaloBasenames {
         return resolver.text(node, key);
     }
 
-    /// @notice `alice.basetest.eth` for users, `33.calliope.basetest.eth` for decisions.
+    /// @notice `alice.basetest.eth` for users, `33-calliope.basetest.eth` for decisions.
     function name(bytes32 node) public view returns (string memory) {
         return string.concat(labelOf[node], ".basetest.eth");
     }
@@ -331,22 +336,24 @@ contract HaloBasenames {
         emit RulesChanged(node, r);
     }
 
-    // ---------------------------------------------------------------- decisions: n.calliope.basetest.eth
+    // ---------------------------------------------------------------- decisions: n-calliope.basetest.eth
 
-    /// @notice Writes `<n>.calliope.basetest.eth`. Only the user's vault can call it; nothing here is editable later.
+    event DecisionNameFallback(uint256 indexed id);
+
+    /// @notice Registers `<n>-calliope.basetest.eth` and writes the decision on it. Only the user's vault can call it;
+    /// nothing here is editable later. If the name was somehow taken, it uses `<n>.calliope.basetest.eth`, so a
+    /// name squatter can never block a trade.
     function recordDecision(bytes32 user, Decision calldata d) external returns (uint256 id, bytes32 node) {
         if (msg.sender != vaultOf[user] || msg.sender == address(0)) revert NotAuthorised();
         id = ++decisionTotal;
         decisionOf[user][decisionCount[user]++] = id;
-        string memory label = id.toString();
-        registry.setSubnodeRecord(calliopeNode, keccak256(bytes(label)), address(this), address(resolver), 0);
-        node = namehashOf(calliopeNode, label);
+        node = _decisionName(id);
         decisionVault[node] = msg.sender;
-        labelOf[node] = string.concat(label, ".calliope");
         resolver.setAddr(node, msg.sender);
         resolver.setText(node, "description", d.headline);
         resolver.setText(node, "halo.kind", d.kind);
         resolver.setText(node, "halo.user", name(user));
+        resolver.setText(node, "halo.agent", "calliope.basetest.eth");
         resolver.setText(node, "halo.vault", msg.sender.toHexString());
         resolver.setText(node, "halo.calliope", d.calliope);
         resolver.setText(node, "halo.verdict", d.seleneVerdict);
@@ -360,6 +367,40 @@ contract HaloBasenames {
         emit DecisionRecorded(user, id, node, name(node), d.planHash);
     }
 
+    function _decisionName(uint256 id) internal returns (bytes32 node) {
+        string memory label = string.concat(id.toString(), "-calliope");
+        node = namehashOf(baseNode, label);
+        if (registry.owner(node) != address(this)) {
+            uint256 price = controller.available(label) ? controller.registerPrice(label, 365 days) : type(uint256).max;
+            bool ok;
+            if (price <= maxNamePrice && address(this).balance >= price) {
+                try controller.register{value: price}(
+                    IBaseRegistrarController.RegisterRequest({
+                        name: label,
+                        owner: address(this),
+                        duration: 365 days,
+                        resolver: address(resolver),
+                        data: new bytes[](0),
+                        reverseRecord: false
+                    })
+                ) {
+                    ok = true;
+                } catch {}
+            }
+            if (!ok) {
+                label = id.toString();
+                registry.setSubnodeRecord(calliopeNode, keccak256(bytes(label)), address(this), address(resolver), 0);
+                node = namehashOf(calliopeNode, label);
+                labelOf[node] = string.concat(label, ".calliope");
+                decisionNodeOf[id] = node;
+                emit DecisionNameFallback(id);
+                return node;
+            }
+        }
+        labelOf[node] = label;
+        decisionNodeOf[id] = node;
+    }
+
     /// @notice The tx hash is only known after mining, so the vault adds it once.
     function attachTxHash(bytes32 dNode, string calldata txHash) external {
         if (msg.sender != decisionVault[dNode] || msg.sender == address(0)) revert NotAuthorised();
@@ -368,9 +409,22 @@ contract HaloBasenames {
         resolver.setText(dNode, "halo.txhash", txHash);
     }
 
-    /// @notice Node of the user's decision `id` (the global n of `n.calliope.basetest.eth`).
+    /// @notice Node of decision `id` (the global n of `n-calliope.basetest.eth`).
     function decisionNode(bytes32, uint256 id) external view returns (bytes32) {
-        return namehashOf(calliopeNode, id.toString());
+        return decisionNodeOf[id];
+    }
+
+    /// @notice Moves a name HALO holds to a new HALO contract (upgrades): registry record, plus the NFT if held.
+    function handOver(address baseRegistrar, bytes32 node, string calldata label, address to) external onlyAdmin {
+        uint256 tokenId = uint256(keccak256(bytes(label)));
+        (bool ok, bytes memory ret) = baseRegistrar.staticcall(abi.encodeWithSignature("ownerOf(uint256)", tokenId));
+        if (ok && ret.length == 32 && abi.decode(ret, (address)) == address(this)) {
+            (ok,) = baseRegistrar.call(
+                abi.encodeWithSignature("safeTransferFrom(address,address,uint256)", address(this), to, tokenId)
+            );
+            require(ok, "nft");
+        }
+        if (registry.owner(node) == address(this)) IRegistrySetOwner(address(registry)).setOwner(node, to);
     }
 
     // ---------------------------------------------------------------- parsing helpers

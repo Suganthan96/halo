@@ -53,7 +53,7 @@ Halo builds a portfolio, rebalances it, lets you **borrow cash against your stoc
   → 🟣 Calliope EXECUTES it
   → ⛓️ The vault reads your rules from your Basename and checks everything again
   → 🎧 "Done" (or "Blocked: max 15% per company")
-  → 🧾 Recorded on-chain as a Basename: 42.calliope.basetest.eth
+  → 🧾 Recorded on-chain as a Basename: 42-calliope.basetest.eth
        ├─ calliope.d42…  (proposal)   ├─ selene.d42…  (verdict + why)
        ├─ you.d42…       (approval)   └─ tx.d42…      (result)
 ```
@@ -138,7 +138,7 @@ Verdicts: **agree** → final plan to you · **counter** → Calliope revises ·
 Real **Basenames on Base Sepolia** (`*.basetest.eth`, Base's ENS registry + L2Resolver) are Halo's **single source of truth** for who the agents are, what your rules are, and what was decided. They live on the same chain as the vault, so the vault reads them **in the same transaction** as every trade. Each name has a public profile on base.org.
 
 ### Who writes them
-`HaloBasenames` (`0x9B7F…1248`) owns the agents', users' and decisions' names in Base's registry, so **only HALO's rules logic can change their records**: not Calliope, not Selene, not anyone with a copy of the resolver. It enforces the guardrails below.
+`HaloBasenames` (`0xB86F…F900`) owns the agents', users' and decisions' names in Base's registry, so **only HALO's rules logic can change their records**: not Calliope, not Selene, not anyone with a copy of the resolver. It enforces the guardrails below.
 
 ### Agent identity (`calliope.basetest.eth`, `selene.basetest.eth`)
 | Record | Example | Enforced by |
@@ -167,16 +167,16 @@ Live proof on Base Sepolia: lowering `halo.maxTradeUsd` on `halodemo.basetest.et
 
 ### Every decision recorded on-chain as a Basename 🧾
 
-Every executed plan becomes **its own Basename under Calliope's**: `33.calliope.basetest.eth`. The vault writes it **in the trade's own transaction**, and nothing can edit it afterwards (only a write-once tx hash is added).
+Every executed plan becomes **its own top-level Basename**: `33-calliope.basetest.eth`, so it has a public base.org page. The vault writes it **in the trade's own transaction**, and nothing can edit it afterwards (only a write-once tx hash is added).
 
 ```
 calliope.basetest.eth            ← the agent (identity the vault checks)
-├─ 1.calliope.basetest.eth       ← decision #1 → addr = the vault
-├─ 2.calliope.basetest.eth
-└─ 33.calliope.basetest.eth
+1-calliope.basetest.eth          ← decision #1 → addr = the vault, halo.agent = calliope.basetest.eth
+2-calliope.basetest.eth
+33-calliope.basetest.eth         (if a name was squatted, falls back to 33.calliope.basetest.eth)
 ```
 
-| Record on `33.calliope.basetest.eth` | Example |
+| Record on `33-calliope.basetest.eth` | Example |
 |---|---|
 | `description` | "BUY $0.25 NVDAc" |
 | `halo.kind` · `halo.user` · `halo.vault` | BUY · `halodemo.basetest.eth` · vault address |
@@ -198,7 +198,7 @@ calliope.basetest.eth            ← the agent (identity the vault checks)
 | Rule change | new text records on `alice.basetest.eth` (`halo.pendingRulesAt` while a looser set waits) |
 
 **Who writes it (agents still can't edit anything)**
-- Records are written **by the HaloVault contract itself**, in the same transaction as the action. HaloBasenames gives each vault one narrow permission: **create the next `N.calliope.basetest.eth`**.
+- Records are written **by the HaloVault contract itself**, in the same transaction as the action. HaloBasenames gives each vault one narrow permission: **create the next `N-calliope.basetest.eth`**.
 - The log is **append-only**: a decision subname can be created once and **never changed or deleted**, not even by the admin.
 - Rejections (no on-chain action) are logged through `vault.logDecision(...)`, which needs Selene's signature (for her rejection) or your approval-key signature (for yours).
 - Agents still **can't change rules or rewrite history**; they can only submit a decision that the vault checks and records.
@@ -239,7 +239,7 @@ calliope.basetest.eth            ← the agent (identity the vault checks)
 | **ENSIP-5 / ENSIP-11** | Text and address records |
 | **Primary names** | Calliope → `calliope.basetest.eth`, Selene → `selene.basetest.eth` |
 | **ENSIP-26** (draft) | `agent-context`, `agent-endpoint` records |
-| **Decision Basenames** | `N.calliope.basetest.eth`: the on-chain audit trail |
+| **Decision Basenames** | `N-calliope.basetest.eth`: the on-chain audit trail, each with a base.org page |
 
 ### AI and voice
 | Component | Use |
@@ -315,7 +315,7 @@ Liquidation alerts can't be muted. Urgent alerts repeat every 2 minutes until yo
 6. x402 payment repays part of the loan.
 7. Market open + price shock → agents speak first → loan protected → then a liquidation alert.
 8. Guardrails: Selene refuses; hacked-Calliope trade reverts; pausing `calliope.basetest.eth` blocks her everywhere.
-9. Decision history: open `42.calliope.basetest.eth` (in HALO or on base.org), the full audit trail on-chain.
+9. Decision history: open `42-calliope.basetest.eth` (in HALO or on base.org), the full audit trail on-chain.
 10. ENS records on screen. *"Two agents in your ear. Borrow without selling. Rules they can never break."*
 
 ---
@@ -362,10 +362,10 @@ Calliope and Selene are registered in the official ERC-8004 IdentityRegistry on 
 
 | Contract | Address |
 |---|---|
-| HaloBasenames (identity, rules, decision log on real Basenames) | `0x9B7FC8b7FFab52ECe6c06ec92326ff19001d1248` |
-| HaloVaultFactory | `0x9CEfaC78cd9f11b84e7C5FeC696B0bCE20168814` |
-| HaloVault implementation | `0x4A7cd189389Ed095EB3e3aE6E2e6BE6529f5fA72` |
-| HaloRevenue | `0x1a23A0078aCDad053EE63C941288f4Ae61BC1fb3` |
+| HaloBasenames (identity, rules, decision log on real Basenames) | `0xB86F39704C191F5FF9D10EF0006530072648F900` |
+| HaloVaultFactory | `0x87b391b8BbDa56190cD8445c68DdE810f8c70baf` |
+| HaloVault implementation | `0x6D5c96FeEEfD014d0936E1aAAf41f551ED39dD81` |
+| HaloRevenue | `0x6c38c9A27212F38128c332FA6C7e84D9169E4c14` |
 | **Basenames Registry (real)** | `0x1493b2567056c2181630115660963E13A8E32735` |
 | **Basenames L2Resolver (real)** | `0x6533C94869D28fAA8dF77cc63f9e2b2D6Cf77eBA` |
 | StockMarket | `0x3bD3794B120Dbe1cbf85d2C870b84DefFC618f14` |
@@ -395,4 +395,4 @@ Calliope and Selene are registered in the official ERC-8004 IdentityRegistry on 
 | SPCX | `0x59D28309FF85B1FcAcD9632d244d88a94494c337` | `0xdaa88156B5e0805A0AaF19EEed75106698efED5B` | ✅ `0x62b80cf0…` |
 | TSLA | `0xd386511a7a72374dA73a6E9A8E7fd59f5b01b8B7` | `0x2De58490401A96989bb18707464EE11b035b029A` | ✅ `0x18da66dd…` |
 
-**Verified live on Basenames:** `halodemo.basetest.eth` (vault `0x25ee…fb6B`, rules as text records) → BUY $0.25 NVDAc sent by Calliope, signed by Selene, approved by the owner → recorded as `1.calliope.basetest.eth` (tx `0x165e5aa5…`). Then the owner lowered `halo.maxTradeUsd` to `0.2` on the Basename, and the vault refused the next $0.25 buy with `OverTradeLimit`. Earlier, on the first HaloNames registry: `demo7612.halo.eth` → "buy fifty cents of nvidia" → Selene amended to $0.45 (15% cap) → approved → `d1.demo7612.halo.eth`; then "buy twenty cents of apple" → `d2.demo7612.halo.eth`, both with `calliope.` / `selene.` / `you.` / `tx.` records on chain.
+**Verified live on Basenames:** `halo-demo.basetest.eth` (vault `0xC9d6…cC8f`) → BUY $0.1 NVDAc → `1-calliope.basetest.eth`, shown on base.org (tx `0x665277bb…`). Before that, on the first Basenames contract: `halodemo.basetest.eth` (vault `0x25ee…fb6B`, rules as text records) → BUY $0.25 NVDAc sent by Calliope, signed by Selene, approved by the owner → recorded as `1.calliope.basetest.eth` (tx `0x165e5aa5…`). Then the owner lowered `halo.maxTradeUsd` to `0.2` on the Basename, and the vault refused the next $0.25 buy with `OverTradeLimit`. Earlier, on the first HaloNames registry: `demo7612.halo.eth` → "buy fifty cents of nvidia" → Selene amended to $0.45 (15% cap) → approved → `d1.demo7612.halo.eth`; then "buy twenty cents of apple" → `d2.demo7612.halo.eth`, both with `calliope.` / `selene.` / `you.` / `tx.` records on chain.
