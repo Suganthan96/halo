@@ -1,0 +1,102 @@
+{
+  "baseVerifyRegistry": "0x4f15593fbF7e3491d15080e1610E7AF8deBA1a02",
+  "block": 69485619,
+  "calliope": "0x98C13Eb0CE39ADDf1342C1227A7c096eA544ca72",
+  "chainId": 84532,
+  "factory": "0x837FA01800a75cA0435b30761355cb259022fe7b",
+  "irm": "0x46415998764C29aB2a25CbeA6254146D50D22687",
+  "lltv": 770000000000000000,
+  "market": "0x3bD3794B120Dbe1cbf85d2C870b84DefFC618f14",
+  "mirror": "0x5618b4E5C3b8fb25176AB49318eAADcd28668691",
+  "morpho": "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb",
+  "names": "0xff05A240Cc6ECeDdd9ba4D5A2110726A2bF1AF96",
+  "selene": "0x3fF7310Ec9971e96dD2Ff0995d97C056216558AE",
+  "stocks": {
+    "AAPL": {
+      "feed": "0x503ae4E02E2b26B68551142cbF6cAFfee63Dfb6c",
+      "mainnetFeed": "0x787f13dEa48Db0897CbCDD985de77809D837F988",
+      "morphoMarketId": "0xd8964851edff898ee0c302cf184e9d3d7296a5ae6d3c17d56a62c37681306485",
+      "symbol": "AAPLc",
+      "token": "0x9523703D19cD704562477be51bdf0aE6f9A9Ad4b"
+    },
+    "AMZN": {
+      "feed": "0xf861A1C91bEb5eC3D04d4505c01E385CDb30E83c",
+      "mainnetFeed": "0x06A8E4b3aBB3B7543d8396FB2B763d22820cB295",
+      "symbol": "AMZNc",
+      "token": "0xc34D51bcc976f845A8E0Bb72232b2D1d9FA40798"
+    },
+    "ANT": {
+      "feed": "0xf42E871bd05D5ae885222708897fD4D6b0C310c1",
+      "mainnetFeed": "0xeEDc7412E991a3F2BD693eb2aC7fB0F27d4660dA",
+      "symbol": "ANTc",
+      "token": "0xd4B7936cee3E79344a12293d16F84eFEB1BE960d"
+    },
+    "CRCL": {
+      "feed": "0x3028b6E596D08705e6Bdc27815A30D90987Cb06F",
+      "mainnetFeed": "0x0231cF2635D1E17bB5c2462cc7504Ba1fBd61f33",
+      "symbol": "CRCLc",
+      "token": "0x15EAD7feF232152590F9943B6deF44c0Db71f942"
+    },
+    "GOOGL": {
+      "feed": "0xCcf4be2e380cF82eb027b2DD3d97Ed7c5619d112",
+      "mainnetFeed": "0x5bF49E0ffA937CE2FfF033c739aD7C634c4D34F2",
+      "morphoMarketId": "0xfcf1bc45951a2cc24533b915e867fbce5135df6d32e43bc8987d01b03fc0dcd9",
+      "symbol": "GOOGLc",
+      "token": "0xb32bDb240c79e7953Acc9f4d148C669D00542207"
+    },
+    "INTC": {
+      "feed": "0xc544644cd47205F82844877da6EA9Af3BA393A38",
+      "mainnetFeed": "0xAB657C39bac0D5886250D70849e2E3E008F2EECB",
+      "symbol": "INTCc",
+      "token": "0x9b2135EdD924daa29066A910ce40182261F2B04E"
+    },
+    "META": {
+      "feed": "0x9d3a887bB6aD01b57ed05aA946C0E8af60ec9501",
+      "mainnetFeed": "0x6526aE6797A76123638b863AeE4dD27Ba4E4b27D",
+      "morphoMarketId": "0x9670464b42b8446013f4a14ae6271a8ea6102e41801fbe08bb8cb594bcae2acf",
+      "symbol": "METAc",
+      "token": "0xE29c6D17CAe1c958F3f7cFbaD61795811A9f3347"
+    },
+    "MSFT": {
+      "feed": "0x48568d5f1a531b5C49f86da34767130724136414",
+      "mainnetFeed": "0xeB10A6c9aa7E537aEd766C08c35Dae35B321b18c",
+      "symbol": "MSFTc",
+      "token": "0x9f629C7020059Ed8f637BfFF9a54f486b3EDA0BD"
+    },
+    "MSTR": {
+      "feed": "0xEc2ac5a01854F28A7E79b6a33104378915EE5208",
+      "mainnetFeed": "0xB3cE282CD188b35DA0E38D8Bc7d58e33173D202a",
+      "symbol": "MSTRc",
+      "token": "0x21725f4222248CBCb2c7D8ecE76c309e5982efc9"
+    },
+    "NVDA": {
+      "feed": "0x9e8FA084c02f38D5959d2582573050Db22b8aa71",
+      "mainnetFeed": "0x04689a41629776563E6822F76f2e57D148d28513",
+      "morphoMarketId": "0xef082f6118af20a0137d405b74e9a7c7ad161f71795326887bd0990a8d88945e",
+      "symbol": "NVDAc",
+      "token": "0xd7094883491626Dc36cD4908bF1FD65396796852"
+    },
+    "SNDK": {
+      "feed": "0x18232F8A4088A5F0e1F703d40C22991fD897C661",
+      "mainnetFeed": "0x388b0dC46C0Fb05A74BeE0994fa5b02c6Fcca2eA",
+      "symbol": "SNDKc",
+      "token": "0xd1BA8224634Fa39306d77095f62503450c8C1937"
+    },
+    "SPCX": {
+      "feed": "0xdaa88156B5e0805A0AaF19EEed75106698efED5B",
+      "mainnetFeed": "0x6A634B235903C4ad6376892180d6fF8612e3Fa68",
+      "morphoMarketId": "0x62b80cf08ba95b5c43d90cee74e5919c325b5f26797c1b08a82fb142b75b2132",
+      "symbol": "SPCXc",
+      "token": "0x59D28309FF85B1FcAcD9632d244d88a94494c337"
+    },
+    "TSLA": {
+      "feed": "0x2De58490401A96989bb18707464EE11b035b029A",
+      "mainnetFeed": "0xFaf869185383a24F8cb00e27BdA6b63B9905DCb4",
+      "symbol": "TSLAc",
+      "token": "0xd386511a7a72374dA73a6E9A8E7fd59f5b01b8B7"
+    }
+  },
+  "usdc": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+  "vaultImplementation": "0xaa5953527F2dc7eCe723f15909323Bb5C6B242Be",
+  "verify": "0xcB5ec99aA44710B7Bc1a49A3D52261C4270D1c43"
+}
