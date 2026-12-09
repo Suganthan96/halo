@@ -267,7 +267,7 @@ Next.js (TypeScript) PWA · wagmi + viem · Foundry (Solidity) · Neon Postgres 
 | **HaloVault** (one per user) | Holds your money; executes only plans sent by Calliope, signed by Selene **and approved by you** (your signature), checked against ENS rules; records every decision as ENS subnames |
 | **StockMarket** | Buy/sell at the live NAV price ± 0.30%, paid in **real Circle USDC**; refuses stale or zero prices |
 | **Testnet stock tokens + NavMirrorFeed** | Coinbase stocks exist only on Base mainnet (chain 8453), so each testnet token records its real mainnet token and mirrors its real Chainlink NAV + timestamp. The feed doubles as the Morpho oracle |
-| **Morpho Blue (real)** | Borrow/repay/liquidation on the real Morpho Blue on Base Sepolia: USDC markets for NVDA, AAPL, GOOGL, META, SPCX (the five Morpho lists on mainnet), AdaptiveCurve IRM, LLTV 77% |
+| **Morpho Blue (real)** | Borrow/repay/liquidation on the real Morpho Blue on Base Sepolia: USDC markets for all 13 listed stocks (NVDA, AAPL, GOOGL, META, SPCX: the five Morpho lists on mainnet; plus AMZN, ANT, CRCL, INTC, MSFT, MSTR, SNDK, TSLA), AdaptiveCurve IRM, LLTV 77%. Created with `script/AddLoanMarkets.s.sol` |
 | **HaloVerify (Base Verify)** | BaseVerifyConsumer: provider `x`, `followers gte 0` (any real linked X account, no paid blue check); one X account per borrower; gasless relayed claim |
 
 ---
@@ -383,17 +383,17 @@ Calliope and Selene are registered in the official ERC-8004 IdentityRegistry on 
 | Stock | Testnet token | NAV mirror feed | Morpho market |
 |---|---|---|---|
 | AAPL | `0x9523703D19cD704562477be51bdf0aE6f9A9Ad4b` | `0x503ae4E02E2b26B68551142cbF6cAFfee63Dfb6c` | ✅ `0xd8964851…` |
-| AMZN | `0xc34D51bcc976f845A8E0Bb72232b2D1d9FA40798` | `0xf861A1C91bEb5eC3D04d4505c01E385CDb30E83c` | — |
-| ANT | `0xd4B7936cee3E79344a12293d16F84eFEB1BE960d` | `0xf42E871bd05D5ae885222708897fD4D6b0C310c1` | — |
-| CRCL | `0x15EAD7feF232152590F9943B6deF44c0Db71f942` | `0x3028b6E596D08705e6Bdc27815A30D90987Cb06F` | — |
+| AMZN | `0xc34D51bcc976f845A8E0Bb72232b2D1d9FA40798` | `0xf861A1C91bEb5eC3D04d4505c01E385CDb30E83c` | ✅ `0xa7a1fb10…` |
+| ANT | `0xd4B7936cee3E79344a12293d16F84eFEB1BE960d` | `0xf42E871bd05D5ae885222708897fD4D6b0C310c1` | ✅ `0xafca977f…` |
+| CRCL | `0x15EAD7feF232152590F9943B6deF44c0Db71f942` | `0x3028b6E596D08705e6Bdc27815A30D90987Cb06F` | ✅ `0x3656beba…` |
 | GOOGL | `0xb32bDb240c79e7953Acc9f4d148C669D00542207` | `0xCcf4be2e380cF82eb027b2DD3d97Ed7c5619d112` | ✅ `0xfcf1bc45…` |
-| INTC | `0x9b2135EdD924daa29066A910ce40182261F2B04E` | `0xc544644cd47205F82844877da6EA9Af3BA393A38` | — |
+| INTC | `0x9b2135EdD924daa29066A910ce40182261F2B04E` | `0xc544644cd47205F82844877da6EA9Af3BA393A38` | ✅ `0x4e61b3ed…` |
 | META | `0xE29c6D17CAe1c958F3f7cFbaD61795811A9f3347` | `0x9d3a887bB6aD01b57ed05aA946C0E8af60ec9501` | ✅ `0x9670464b…` |
-| MSFT | `0x9f629C7020059Ed8f637BfFF9a54f486b3EDA0BD` | `0x48568d5f1a531b5C49f86da34767130724136414` | — |
-| MSTR | `0x21725f4222248CBCb2c7D8ecE76c309e5982efc9` | `0xEc2ac5a01854F28A7E79b6a33104378915EE5208` | — |
+| MSFT | `0x9f629C7020059Ed8f637BfFF9a54f486b3EDA0BD` | `0x48568d5f1a531b5C49f86da34767130724136414` | ✅ `0x4881db37…` |
+| MSTR | `0x21725f4222248CBCb2c7D8ecE76c309e5982efc9` | `0xEc2ac5a01854F28A7E79b6a33104378915EE5208` | ✅ `0x04ac98a2…` |
 | NVDA | `0xd7094883491626Dc36cD4908bF1FD65396796852` | `0x9e8FA084c02f38D5959d2582573050Db22b8aa71` | ✅ `0xef082f61…` |
-| SNDK | `0xd1BA8224634Fa39306d77095f62503450c8C1937` | `0x18232F8A4088A5F0e1F703d40C22991fD897C661` | — |
+| SNDK | `0xd1BA8224634Fa39306d77095f62503450c8C1937` | `0x18232F8A4088A5F0e1F703d40C22991fD897C661` | ✅ `0x45acc8c7…` |
 | SPCX | `0x59D28309FF85B1FcAcD9632d244d88a94494c337` | `0xdaa88156B5e0805A0AaF19EEed75106698efED5B` | ✅ `0x62b80cf0…` |
-| TSLA | `0xd386511a7a72374dA73a6E9A8E7fd59f5b01b8B7` | `0x2De58490401A96989bb18707464EE11b035b029A` | — |
+| TSLA | `0xd386511a7a72374dA73a6E9A8E7fd59f5b01b8B7` | `0x2De58490401A96989bb18707464EE11b035b029A` | ✅ `0x18da66dd…` |
 
 **Verified live:** `demo7612.halo.eth` → "buy fifty cents of nvidia" → Selene amended to $0.45 (15% cap) → approved → `d1.demo7612.halo.eth`; then "buy twenty cents of apple" → `d2.demo7612.halo.eth`, both with `calliope.` / `selene.` / `you.` / `tx.` records on chain.

@@ -186,7 +186,7 @@ export default function Home() {
           <Kicker n="04">Borrow without selling</Kicker>
           <H2>Cash from your stocks. A voice when it gets risky.</H2>
           <p className="mt-5 text-lg text-gray-500">
-            Borrow real USDC on <b className="text-ink">Morpho Blue</b> against NVDA, AAPL, GOOGL, META or SPCX. Selene watches your
+            Borrow real USDC on <b className="text-ink">Morpho Blue</b> against any of the 13 listed stocks. Selene watches your
             loan level and speaks up before Morpho’s 77% line. Say “protect my loan” and she sells just enough to repay, in one
             transaction. Borrowing unlocks once you verify with X through <b className="text-ink">Base Verify</b>.
           </p>
