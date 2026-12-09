@@ -1,0 +1,454 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.28;
+
+import {Test} from "forge-std/Test.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {HaloStock} from "../src/HaloStock.sol";
+import {NavMirrorFeed} from "../src/NavMirrorFeed.sol";
+import {StockMarket} from "../src/StockMarket.sol";
+import {HaloNames} from "../src/HaloNames.sol";
+import {HaloVerify} from "../src/HaloVerify.sol";
+import {IMorpho, MarketParams, MorphoLib} from "../src/interfaces/IMorpho.sol";
+import {HaloVault} from "../src/HaloVault.sol";
+import {HaloVaultFactory} from "../src/HaloVaultFactory.sol";
+
+/// Runs on a fork of Base Sepolia against the real Morpho Blue, real Circle USDC, the real AdaptiveCurve IRM
+/// and the real Base Verify registry. Only the stock token and its price mirror are HALO's (no real stock
+/// tokens exist on Base Sepolia).
+contract HaloTest is Test {
+    IERC20 usdc = IERC20(0x036CbD53842c5426634e7929541eC2318f3dCF7e);
+    IMorpho morpho = IMorpho(0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb);
+    address constant IRM = 0x46415998764C29aB2a25CbeA6254146D50D22687;
+    address constant BASE_VERIFY = 0x4f15593fbF7e3491d15080e1610E7AF8deBA1a02;
+    MarketParams mp;
+    HaloVerify verify;
+    HaloStock nvda;
+    NavMirrorFeed feed;
+    StockMarket market;
+    HaloNames names;
+    HaloVaultFactory factory;
+    HaloVault vault;
+    bytes32 alice;
+
+    address admin = makeAddr("admin");
+    uint256 calliopeKey = uint256(keccak256("halo.test.calliope"));
+    uint256 seleneKey = uint256(keccak256("halo.test.selene"));
+    uint256 approvalKey = uint256(keccak256("halo.test.approval"));
+    uint256 ownerKey = uint256(keccak256("halo.test.owner"));
+    address calliope;
+    address selene;
+    address approver;
+    address owner;
+    address guardian = makeAddr("guardian");
+
+    function setUp() public {
+        vm.createSelectFork(vm.envOr("BASE_SEPOLIA_RPC", string("https://sepolia.base.org")));
+        calliope = vm.addr(calliopeKey);
+        selene = vm.addr(seleneKey);
+        approver = vm.addr(approvalKey);
+        owner = vm.addr(ownerKey);
+
+        vm.startPrank(admin);
+        market = new StockMarket(usdc, admin);
+        feed = new NavMirrorFeed("Coinbase NVDA", address(0x04689a41629776563E6822F76f2e57D148d28513), admin);
+        feed.push(100e8, block.timestamp); // $100
+        nvda = new HaloStock("NVIDIA (HALO testnet)", "NVDAc", address(market), address(0xb2));
+        market.list(address(nvda), feed);
+        deal(address(usdc), address(market), 100_000e6); // pays sellers
+
+        names = new HaloNames(admin);
+        verify = new HaloVerify(BASE_VERIFY);
+        factory = new HaloVaultFactory(names, usdc, market, morpho, HaloVerify(address(0)), calliope, selene, guardian, admin);
+        names.setRegistrar(address(factory));
+
+        // A real Morpho Blue market: borrow USDC against NVDAc, liquidation at 77% LTV.
+        mp = MarketParams(address(usdc), address(nvda), address(feed), IRM, 0.77e18);
+        morpho.createMarket(mp);
+        factory.setLoanMarket(address(nvda), mp);
+        deal(address(usdc), admin, 50_000e6);
+        usdc.approve(address(morpho), type(uint256).max);
+        morpho.supply(mp, 50_000e6, 0, admin, "");
+        vm.stopPrank();
+
+        vm.prank(owner);
+        vault = HaloVault(factory.createVault("alice", approver));
+        alice = vault.node();
+        deal(address(usdc), address(vault), 1_000e6);
+    }
+
+    // ------------------------------------------------------------- helpers
+
+    function memo() internal pure returns (HaloVault.Memo memory m) {
+        m = HaloVault.Memo("BUY $20 NVDAc", "Buy $50 of Nvidia", "AMEND", "$50 breaks the 15% cap; $20 fits", "voice code 47");
+    }
+
+    function plan(uint8 kind, uint256 amount, uint256 collateral) internal view returns (HaloVault.Plan memory p) {
+        p = HaloVault.Plan({
+            kind: kind,
+            stock: address(nvda),
+            amount: amount,
+            minOut: 0,
+            collateral: collateral,
+            nonce: vault.nonce(),
+            deadline: vm.getBlockTimestamp() + 120,
+            memoHash: vault.memoHash(memo())
+        });
+    }
+
+    function sign(uint256 key, bytes32 digest) internal pure returns (bytes memory) {
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(key, digest);
+        return abi.encodePacked(r, s, v);
+    }
+
+    function run(HaloVault.Plan memory p, uint256 userKey) internal returns (uint256 out, uint256 id) {
+        bytes32 d = vault.planDigest(p);
+        vm.prank(calliope);
+        return vault.execute(p, memo(), sign(seleneKey, d), sign(userKey, d));
+    }
+
+    function expectRun(HaloVault.Plan memory p, uint256 userKey, bytes memory err) internal {
+        bytes32 d = vault.planDigest(p);
+        bytes memory s = sign(seleneKey, d);
+        bytes memory u = sign(userKey, d);
+        HaloVault.Memo memory m = memo();
+        vm.prank(calliope);
+        vm.expectRevert(err);
+        vault.execute(p, m, s, u);
+    }
+
+    // --------------------------------------------------------------- names
+
+    function test_NamesAndIdentity() public view {
+        assertEq(names.name(alice), "alice.halo.eth");
+        assertEq(names.owner(alice), owner);
+        assertEq(names.addr(alice), address(vault));
+        assertEq(vault.owner(), owner);
+        HaloNames.Agents memory a = names.agents(alice);
+        assertEq(a.calliope, calliope);
+        assertEq(a.selene, selene);
+        assertEq(a.approvalKey, approver);
+        assertTrue(names.supportsInterface(0x59d1d43c));
+    }
+
+    function test_NameTaken() public {
+        vm.prank(makeAddr("bob"));
+        vm.expectRevert(HaloNames.NameTaken.selector);
+        factory.createVault("alice", address(1));
+    }
+
+    // ------------------------------------------------------- three signatures
+
+    function test_BuyWritesDecisionLog() public {
+        (uint256 out, uint256 id) = run(plan(1, 20e6, 0), approvalKey);
+        // $20 at $100 * 1.003 ask
+        assertEq(out, uint256(20e6) * 1e10 / (100e8 * 10_030 / 10_000));
+        assertEq(nvda.balanceOf(address(vault)), out);
+        assertEq(id, 1);
+
+        bytes32 d = names.decisionNode(alice, 1);
+        assertEq(names.name(d), "d1.alice.halo.eth");
+        assertEq(names.text(d, "halo.kind"), "BUY");
+        assertEq(names.text(d, "description"), "BUY $20 NVDAc");
+        bytes32 s = names.namehashOf(d, "selene");
+        assertEq(names.name(s), "selene.d1.alice.halo.eth");
+        assertEq(names.text(s, "halo.verdict"), "AMEND");
+        assertEq(names.addr(s), selene);
+        bytes32 y = names.namehashOf(d, "you");
+        assertEq(names.addr(y), approver);
+        assertEq(names.text(y, "halo.approval"), "voice code 47");
+        bytes32 t = names.namehashOf(d, "tx");
+        assertEq(names.text(t, "halo.result"), "bought 0.199401 NVDAc for $20.00");
+        assertEq(names.addr(names.namehashOf(d, "calliope")), calliope);
+        assertTrue(names.locked(d));
+
+        // tx hash can be attached once, then never changed
+        vm.prank(calliope);
+        vault.attachTxHash(1, "0xabc");
+        assertEq(names.text(t, "halo.txhash"), "0xabc");
+        vm.prank(calliope);
+        vm.expectRevert(HaloNames.AlreadySet.selector);
+        vault.attachTxHash(1, "0xdef");
+    }
+
+    function test_DecisionLogCannotBeEdited() public {
+        run(plan(1, 20e6, 0), approvalKey);
+        bytes32 d = names.decisionNode(alice, 1);
+        vm.prank(owner);
+        vm.expectRevert(HaloNames.NotAuthorised.selector);
+        names.setText(d, "description", "something else");
+        // even the owner of alice.halo.eth cannot re-create d1
+        vm.prank(owner);
+        vm.expectRevert(HaloNames.Locked.selector);
+        names.setSubnodeOwner(alice, "d1", owner);
+        // nobody but the vault can record
+        HaloNames.Decision memory fake;
+        vm.prank(calliope);
+        vm.expectRevert(HaloNames.NotAuthorised.selector);
+        names.recordDecision(alice, fake);
+    }
+
+    function test_OnlyCalliopeSends() public {
+        HaloVault.Plan memory p = plan(1, 20e6, 0);
+        bytes32 d = vault.planDigest(p);
+        bytes memory s = sign(seleneKey, d);
+        bytes memory u = sign(approvalKey, d);
+        HaloVault.Memo memory m = memo();
+        vm.prank(selene);
+        vm.expectRevert(HaloVault.NotCalliope.selector);
+        vault.execute(p, m, s, u);
+    }
+
+    function test_SeleneMustSign() public {
+        HaloVault.Plan memory p = plan(1, 20e6, 0);
+        bytes32 d = vault.planDigest(p);
+        bytes memory bad = sign(calliopeKey, d);
+        bytes memory u = sign(approvalKey, d);
+        HaloVault.Memo memory m = memo();
+        vm.prank(calliope);
+        vm.expectRevert(HaloVault.SeleneDidNotSign.selector);
+        vault.execute(p, m, bad, u);
+    }
+
+    function test_HumanMustApprove() public {
+        expectRun(plan(1, 20e6, 0), seleneKey, abi.encodeWithSelector(HaloVault.ApprovalMissing.selector));
+    }
+
+    function test_ChangedMemoRejected() public {
+        HaloVault.Plan memory p = plan(1, 20e6, 0);
+        bytes32 d = vault.planDigest(p);
+        bytes memory s = sign(seleneKey, d);
+        bytes memory u = sign(approvalKey, d);
+        HaloVault.Memo memory m = memo();
+        m.headline = "BUY $99 NVDAc";
+        vm.prank(calliope);
+        vm.expectRevert(HaloVault.BadMemo.selector);
+        vault.execute(p, m, s, u);
+    }
+
+    function test_ReplayRejected() public {
+        HaloVault.Plan memory p = plan(1, 20e6, 0);
+        run(p, approvalKey);
+        expectRun(p, approvalKey, abi.encodeWithSelector(HaloVault.BadNonce.selector, 1));
+    }
+
+    function test_Expired() public {
+        HaloVault.Plan memory p = plan(1, 20e6, 0);
+        vm.warp(vm.getBlockTimestamp() + 121);
+        expectRun(p, approvalKey, abi.encodeWithSelector(HaloVault.Expired.selector));
+    }
+
+    function test_PasskeyAboveThreshold() public {
+        // $80 > $50 passkey threshold: device key is not enough, owner (passkey wallet) is
+        expectRun(plan(1, 80e6, 0), approvalKey, abi.encodeWithSelector(HaloVault.PasskeyRequired.selector, 80e6, 50e6));
+        (uint256 out,) = run(plan(1, 80e6, 0), ownerKey);
+        assertGt(out, 0);
+        assertEq(names.addr(names.namehashOf(names.decisionNode(alice, 1), "you")), owner);
+    }
+
+    // ---------------------------------------------------------------- rules
+
+    function test_TradeLimit() public {
+        expectRun(plan(1, 101e6, 0), ownerKey, abi.encodeWithSelector(HaloVault.OverTradeLimit.selector, 101e6, 100e6));
+    }
+
+    function test_PositionLimit() public {
+        run(plan(1, 100e6, 0), ownerKey); // 10%
+        // another $60 → 16% > 15%
+        HaloVault.Plan memory p = plan(1, 60e6, 0);
+        bytes32 d = vault.planDigest(p);
+        bytes memory s = sign(seleneKey, d);
+        bytes memory u = sign(ownerKey, d);
+        HaloVault.Memo memory m = memo();
+        vm.prank(calliope);
+        vm.expectPartialRevert(HaloVault.OverPositionLimit.selector);
+        vault.execute(p, m, s, u);
+    }
+
+    function test_DailyLimit() public {
+        deal(address(usdc), address(vault), 2_000e6);
+        run(plan(1, 100e6, 0), ownerKey);
+        run(plan(1, 100e6, 0), ownerKey);
+        run(plan(1, 100e6, 0), ownerKey);
+        expectRun(plan(1, 1e6, 0), ownerKey, abi.encodeWithSelector(HaloVault.OverDailyLimit.selector, 1e6, 0));
+        vm.warp(vm.getBlockTimestamp() + 1 days);
+        run(plan(2, 1e8, 0), ownerKey); // selling is never capped by the daily limit
+    }
+
+    function test_LooseningWaits24h_TighteningIsInstant() public {
+        HaloNames.Rules memory r = names.rules(alice);
+        r.maxTradeUsd = 10e6;
+        vm.prank(owner);
+        names.setRules(alice, r);
+        assertEq(names.rules(alice).maxTradeUsd, 10e6);
+
+        r.maxTradeUsd = 500e6;
+        vm.prank(owner);
+        names.setRules(alice, r);
+        assertEq(names.rules(alice).maxTradeUsd, 10e6);
+        vm.expectRevert(abi.encodeWithSelector(HaloNames.NotReady.selector, vm.getBlockTimestamp() + 24 hours));
+        names.applyRules(alice);
+        vm.warp(vm.getBlockTimestamp() + 24 hours);
+        names.applyRules(alice);
+        assertEq(names.rules(alice).maxTradeUsd, 500e6);
+    }
+
+    function test_GuardianPause() public {
+        vm.prank(guardian);
+        names.pause(alice);
+        expectRun(plan(1, 20e6, 0), approvalKey, abi.encodeWithSelector(HaloVault.IsPaused.selector));
+        vm.prank(guardian);
+        vm.expectRevert(HaloNames.NotAuthorised.selector);
+        names.unpause(alice);
+        vm.prank(owner);
+        names.unpause(alice);
+        run(plan(1, 20e6, 0), approvalKey);
+    }
+
+    function test_KindNotAllowed() public {
+        HaloNames.Rules memory r = names.rules(alice);
+        r.allowedKinds = uint32(1 << 2); // only SELL
+        vm.prank(owner);
+        names.setRules(alice, r);
+        expectRun(plan(1, 20e6, 0), approvalKey, abi.encodeWithSelector(HaloVault.KindNotAllowed.selector, 1));
+    }
+
+    function test_StalePriceBlocksTrade() public {
+        vm.warp(vm.getBlockTimestamp() + 27 hours);
+        HaloVault.Plan memory p = plan(1, 20e6, 0);
+        bytes32 d = vault.planDigest(p);
+        bytes memory s = sign(seleneKey, d);
+        bytes memory u = sign(approvalKey, d);
+        HaloVault.Memo memory m = memo();
+        vm.prank(calliope);
+        vm.expectPartialRevert(StockMarket.StalePrice.selector);
+        vault.execute(p, m, s, u);
+    }
+
+    // ------------------------------------------------- credit (real Morpho)
+
+    function test_RealBaseVerifyRejectsBadSignature() public {
+        vm.expectRevert(HaloVerify.VerificationFailed.selector);
+        verify.claim(keccak256("x:alice"), uint40(vm.getBlockTimestamp() + 1 days), hex"1234");
+    }
+
+    function test_BorrowNeedsVerifiedOwnerWhenGateOn() public {
+        vm.prank(admin);
+        factory.setVerify(verify);
+        run(plan(1, 100e6, 0), ownerKey);
+        uint256 units = nvda.balanceOf(address(vault));
+        HaloVault.Plan memory p = plan(3, 20e6, units);
+        bytes32 d = vault.planDigest(p);
+        bytes memory s = sign(seleneKey, d);
+        bytes memory u = sign(approvalKey, d);
+        HaloVault.Memo memory m = memo();
+        vm.prank(calliope);
+        vm.expectRevert(HaloVault.NotVerified.selector);
+        vault.execute(p, m, s, u);
+    }
+
+    function _borrowSetup() internal returns (uint256 units) {
+        run(plan(1, 100e6, 0), ownerKey); // ~1 NVDA
+        units = nvda.balanceOf(address(vault));
+        run(plan(3, 35e6, units), approvalKey); // borrow $35 against ~$99.7 → ~35%
+    }
+
+    function test_BorrowOnMorphoWithoutSelling() public {
+        uint256 units = _borrowSetup();
+        (, uint128 shares, uint128 coll) = morpho.position(MorphoLib.id(mp), address(vault));
+        assertEq(coll, units);
+        assertGt(shares, 0);
+        assertEq(nvda.balanceOf(address(vault)), 0);
+        assertApproxEqAbs(vault.debtOf(address(nvda)), 35e6, 1);
+        assertLt(vault.ltvBps(address(nvda)), 3_600);
+        assertEq(names.text(names.decisionNode(alice, 2), "halo.kind"), "BORROW");
+    }
+
+    function test_BorrowOverUserLtvRule() public {
+        run(plan(1, 100e6, 0), ownerKey);
+        uint256 units = nvda.balanceOf(address(vault));
+        HaloVault.Plan memory p = plan(3, 45e6, units); // ~45% > user's 40%
+        bytes32 d = vault.planDigest(p);
+        bytes memory s = sign(seleneKey, d);
+        bytes memory u = sign(approvalKey, d);
+        HaloVault.Memo memory m = memo();
+        vm.prank(calliope);
+        vm.expectPartialRevert(HaloVault.OverLtvLimit.selector);
+        vault.execute(p, m, s, u);
+    }
+
+    function test_MorphoInterestAccrues() public {
+        _borrowSetup();
+        uint256 before = vault.debtOf(address(nvda));
+        vm.warp(vm.getBlockTimestamp() + 30 days);
+        morpho.accrueInterest(mp);
+        assertGt(vault.debtOf(address(nvda)), before);
+    }
+
+    function test_RepayFromRevenueOnBehalf() public {
+        _borrowSetup();
+        // x402 revenue router (anyone) repays on Morpho for the vault
+        address router = makeAddr("x402");
+        deal(address(usdc), router, 10e6);
+        vm.startPrank(router);
+        usdc.approve(address(morpho), type(uint256).max);
+        morpho.repay(mp, 10e6, 0, address(vault), "");
+        vm.stopPrank();
+        assertApproxEqAbs(vault.debtOf(address(nvda)), 25e6, 2);
+        run(plan(4, 30e6, 0), approvalKey); // more than owed → repays by shares: no dust
+        assertEq(vault.debtOf(address(nvda)), 0);
+    }
+
+    function test_ProtectLoanNearLiquidation() public {
+        uint256 units = _borrowSetup();
+        vm.prank(admin);
+        feed.push(48e8, vm.getBlockTimestamp()); // −52% → LTV ~73%, close to Morpho's 77%
+        uint256 before = vault.ltvBps(address(nvda));
+        assertGt(before, 7_000);
+        run(plan(5, units / 2, 0), approvalKey);
+        assertLt(vault.ltvBps(address(nvda)), before);
+        assertEq(names.text(names.decisionNode(alice, 3), "halo.kind"), "PROTECT");
+    }
+
+    function test_MorphoLiquidatesUnhealthyVault() public {
+        uint256 units = _borrowSetup();
+        vm.prank(admin);
+        feed.push(40e8, vm.getBlockTimestamp()); // −60% → LTV ~88% > 77%
+        address liq = makeAddr("liquidator");
+        deal(address(usdc), liq, 100e6);
+        vm.startPrank(liq);
+        usdc.approve(address(morpho), type(uint256).max);
+        (uint256 seized,) = morpho.liquidate(mp, address(vault), units / 4, 0, "");
+        vm.stopPrank();
+        assertEq(nvda.balanceOf(liq), seized);
+        assertLt(vault.collateralOf(address(nvda)), units);
+    }
+
+    function test_HealthyCannotBeLiquidated() public {
+        _borrowSetup();
+        address liq = makeAddr("liquidator");
+        deal(address(usdc), liq, 100e6);
+        vm.startPrank(liq);
+        usdc.approve(address(morpho), type(uint256).max);
+        vm.expectRevert(bytes("position is healthy"));
+        morpho.liquidate(mp, address(vault), 1e6, 0, "");
+        vm.stopPrank();
+    }
+
+    function test_OwnerWithdraws() public {
+        vm.prank(owner);
+        vault.withdraw(address(usdc), 100e6, owner);
+        assertEq(usdc.balanceOf(owner), 100e6);
+        vm.prank(calliope);
+        vm.expectRevert(HaloVault.NotOwner.selector);
+        vault.withdraw(address(usdc), 1, calliope);
+    }
+
+    function test_FeedRejectsZeroAndOldAnswers() public {
+        vm.startPrank(admin);
+        vm.expectRevert(NavMirrorFeed.BadAnswer.selector);
+        feed.push(0, vm.getBlockTimestamp());
+        vm.expectRevert(NavMirrorFeed.OlderThanCurrent.selector);
+        feed.push(1e8, vm.getBlockTimestamp() - 1);
+        vm.stopPrank();
+    }
+}
