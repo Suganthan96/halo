@@ -59,7 +59,7 @@ export default function Home() {
           </div>
         </nav>
 
-        <div className="relative z-10 mx-auto flex w-full max-w-4xl shrink-0 flex-col items-center px-5 pt-1 text-center lg:pt-3">
+        <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-5 py-4 text-center">
           <span className="mb-4 rounded-full border border-white/40 px-3 py-1 font-mono text-[11px] uppercase tracking-widest text-white/80">
             Base · Stocks Maxxing Season · Agentic Stock Finance
           </span>
@@ -76,7 +76,7 @@ export default function Home() {
           </div>
         </div>
         {/* Voice → chart band: you speak, a stock moves (real NVDA NAV history) */}
-        <div className="relative mt-4 min-h-[150px] w-full flex-1 pb-3 [max-height:400px] self-end">
+        <div className="relative h-[clamp(150px,30vh,300px)] w-full shrink-0">
           <Suspense fallback={<VoiceChart points={[]} />}>
             <HeroChart />
           </Suspense>
