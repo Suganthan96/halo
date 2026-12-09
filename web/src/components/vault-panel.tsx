@@ -27,8 +27,12 @@ export function Onboard({ onDone }: { onDone: (v: SavedVault) => void }) {
   const [nonce, setNonce] = useState<string | null>(null);
   const [passkey, setPasskey] = useState<PasskeyProof | null>(null);
 
+  // Fetched before the tap (so the passkey popup isn't blocked) and refreshed well inside its 10-minute life.
   useEffect(() => {
-    prefetchNonce().then((r) => setNonce(r.nonce)).catch(() => {});
+    const load = () => prefetchNonce().then((r) => setNonce(r.nonce)).catch(() => {});
+    load();
+    const t = setInterval(load, 4 * 60_000);
+    return () => clearInterval(t);
   }, []);
 
   const signIn = async () => {

@@ -13,6 +13,7 @@ function provider() {
     appName: "HALO",
     appLogoUrl: `${location.origin}/icon-512.png`,
     appChainIds: [CHAIN_ID],
+    preference: { telemetry: false }, // its analytics calls are blocked by Brave Shields and only add console errors
   });
   return sdk.getProvider();
 }
