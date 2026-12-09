@@ -68,6 +68,7 @@ export type Stock = {
   price?: number; // NAV per token (total-return: underlying × multiplier)
   underlyingPrice?: number; // price ÷ multiplier
   updatedAt?: number;
+  ageSeconds?: number;
   prevPrice?: number;
   changePct?: number;
   stale: boolean;
@@ -216,6 +217,7 @@ export async function getStocks(): Promise<Stock[]> {
         price: r?.price,
         underlyingPrice: r ? r.price / multiplier : undefined,
         updatedAt: r?.updatedAt,
+        ageSeconds: r ? nowSec - r.updatedAt : undefined,
         prevPrice: r?.prevPrice,
         changePct: r?.prevPrice ? ((r.price - r.prevPrice) / r.prevPrice) * 100 : undefined,
         stale,
