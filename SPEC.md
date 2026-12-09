@@ -6,7 +6,7 @@
 |---|---|
 | **Event** | Base "Stocks Maxxing Season". Deadline **Dec 12, 2026, 23:59 UTC** (Dec 13, 05:29 IST). Submit a Loom demo posted on X tagging @buildonbase + the Google form |
 | **Track** | **Agentic Stock Finance**. Covers ideas **2.2** (research → portfolio), **2.3** (stock-backed credit: borrow, repay from revenue, react to price drops) and **2.1** (an agent that earns USDC via x402). Also touches 3.1 (index) and 3.3 (stock-backed loans, overnight-gap stress test) |
-| **Network** | **Base Sepolia** (testnet). Real stock list and real prices come from Coinbase's live API; trading happens with stand-in tokens on testnet, clearly labelled. The rules say testnet entries are not judged less favourably |
+| **Network** | **Base Sepolia** (testnet). Real stock list and real prices come from Coinbase's live API; stock tokens are testnet tokens keyed to the real mainnet tokens (Coinbase's exist only on chain 8453); USDC, Morpho Blue and Base Verify are the real deployments. The rules say testnet entries are not judged less favourably |
 | **Platform** | **PWA only**, on phone and laptop. Earbuds optional |
 | **AI** | Calliope → **Groq API**. Selene → **OpenRouter API** |
 | **Identity** | **ENS** names for both agents and every user vault, with agent text records (ENSIP-26) |
@@ -244,7 +244,7 @@ Every spoken verdict gives **the decision + one reason + the numbers**, in two s
 | 30–45% | 🟡 Warning; 100% of incoming money goes to the loan |
 | 45–60% | 🟠 Repay from your USDC reserve; offer "add $X or sell a small slice" |
 | > 60% | 🔴 If you opted in: sell the **smallest slice** needed to get back to 40%. Otherwise urgent alert |
-| 75% | ⛔ CreditPool liquidates with a 10% penalty. The agents' job is to never get here |
+| 77% | ⛔ Morpho Blue liquidates (LLTV 77%, liquidation incentive per Morpho). The agents' job is to never get here |
 
 ### Market closed 🌙
 Tokenized stocks trade 24/7, but the **Chainlink NAV feeds update 24/5 and hold their last value on nights, weekends, holidays and during corporate actions**. Base's docs: never settle or liquidate against a frozen feed.
@@ -259,12 +259,12 @@ The agents **speak first, without a wake word**: Calliope announces, Selene expl
 ### Liquidation alerts (can't be muted)
 | Event | 🎧 What you hear |
 |---|---|
-| Loan reaches 45% | 🟣 "Your loan is at 46%." 🔵 "Liquidation is at 75%. I can repay $20 from your reserve. Approve?" |
+| Loan reaches 45% | 🟣 "Your loan is at 46%." 🔵 "Liquidation is at 77%. I can repay $20 from your reserve. Approve?" |
 | Loan reaches 60% | 🚨 🟣 "Urgent: loan at 62%." 🔵 "If stocks fall 17% more, the pool sells them at a 10% penalty. Approve selling $35 of Tesla to get back to 40%." |
 | **Liquidation happened** | 🚨 🟣 "Liquidation: the pool sold $140 of your Tesla to repay your loan, with a $14 penalty." 🔵 "Your loan is now $0. You still have $310 in stocks and $25 in USDC. It happened because Tesla opened 22% below last night's close, faster than we could react." |
 | Agents protected you | 🔵 "Tesla fell, so I sold $35 to keep your loan safe. It's back to 40%. Nothing was liquidated." |
 
-Liquidations are detected from the CreditPool `Liquidated` event, so the alert fires even if someone outside Halo triggered it.
+Liquidations are detected from Morpho Blue's `Liquidate(id, caller, borrower, …)` event filtered by the vault, so the alert fires even if someone outside Halo triggered it.
 
 ### Market clock ⏰
 US market (NYSE / Nasdaq), Mon–Fri, **9:30 AM – 4:00 PM New York time**:
@@ -302,14 +302,14 @@ Market updates can be muted ("Hey Calliope, no market updates"); liquidation ale
   - Respect `paused_features` (0 transfer, 1 mint, 2 burn, 3 seize): a paused stock is shown as "unavailable".
   - Check `updatedAt` / `nav_price_updated_at` against `maxPriceAge` before any trade, borrow or liquidation.
   - Corporate actions: a pending multiplier change (`effectiveAt() > now`) is announced to the user.
-- **Testnet:** tokenized stocks are mainnet only (chain 8453). On Base Sepolia we deploy **stand-in B20-style tokens** with the same tickers and interface (`uiMultiplier`, `balanceOfUI`, `toUIAmount`, pause flags), and a **NAV mirror feed** (Chainlink-style `latestRoundData`, 8 decimals) that copies the real `nav_price` **and its real `updatedAt`**, so frozen-market behaviour is real, not faked. Moving to mainnet = swapping addresses.
+- **Testnet:** tokenized stocks are mainnet only (chain 8453). On Base Sepolia we deploy **testnet stock tokens** (8 decimals, each storing its real mainnet token address), and a **NAV mirror feed** (Chainlink-style `latestRoundData`, 8 decimals) that copies the real `nav_price` **and its real `updatedAt`**, so frozen-market behaviour is real, not faked. Moving to mainnet = swapping addresses.
 
 ### 8.2 Base Verify: "assign user attributes" (docs: assign-user-attributes)
 - **Verify Users Onchain** runs on **Base Sepolia only**, no API key. SignerRegistry: `0x4f15593fbF7e3491d15080e1610E7AF8deBA1a02`.
-- **Use in Halo:** the **CreditPool extends `BaseVerifyConsumer`** with provider `x`, condition `verified eq true`. Full borrowing needs a one-time `enroll`:
-  1. User signs a SIWE message (statement exactly *"Claim eligibility for a Base Verify onchain benefit."*, `chainId 84532`, resource `eip155:84532:<CreditPool>`).
+- **Use in Halo:** **HaloVerify** implements `BaseVerifyConsumer` (`REGISTRY`, `provider()` = `x`, `conditions()` = `verified eq true`, `cutoffBlock()`). Borrowing needs a one-time claim:
+  1. User signs a SIWE message (statement exactly *"Claim eligibility for a Base Verify onchain benefit."*, `chainId 84532`, resource `eip155:84532:<HaloVerify>`).
   2. App `POST https://verify.base.dev/v1/onchain_verifications` with `{ message, signature }` → `{ identityHash, expiration, signature }`.
-  3. Vault calls `CreditPool.enroll(identityHash, expiration, signature)` → `_verify(...)` → stores `identityHash`.
+  3. HALO relays `HaloVerify.claimFor(user, identityHash, expiration, signature)` (the signature is bound to the user) → stores `identityHash`; the vault checks `isVerified(owner)` before every BORROW.
   - Result: **one credit line per real person** (sybil-resistant), and no personal data on-chain.
   - Without verification, borrowing still works with a lower limit (10%), labelled "unverified".
 - **Not available:** Base Verify has **no country trait**, so the non-US check stays as self-declaration + IP country.
@@ -493,7 +493,7 @@ SERVER (Next.js route handlers on Vercel)
   /api/execute       approved plan → Calliope key sends, Selene signature attached
   /api/tick          price watcher, loan watcher, market clock, briefing
                      (every 30 s from the open app + every minute from an external cron)
-  /api/events        CreditPool Liquidated / vault events → alerts
+  /api/alerts        Morpho Liquidate events + LTV warnings → spoken alerts
   /api/brief/[agent] x402-paid stock brief (6F)
   /api/stocks        cached Coinbase tokenized-stocks list + NAV
   /api/demo/*        demo controls (price shock, freeze feed, buyer-bot payment)
@@ -501,9 +501,9 @@ SERVER (Next.js route handlers on Vercel)
           │
 BASE SEPOLIA (84532)
   HaloVaultFactory → HaloVault (one per user)
-  StockMarket (buy/sell stand-in stocks at NAV, small fee)
-  Stand-in B20-style stocks (TSLAc, NVDAc, …) + NavMirrorFeed per stock
-  CreditPool (extends BaseVerifyConsumer) + tUSDC
+  StockMarket (buy/sell testnet stock tokens at NAV ± 0.30% for real USDC)
+  Testnet stock tokens (TSLAc, NVDAc, …) + NavMirrorFeed per stock (also the Morpho oracle)
+  Morpho Blue (real) USDC markets + HaloVerify (BaseVerifyConsumer) + Circle USDC (real)
   Base Verify SignerRegistry 0x4f15…1a02 (deployed by Base)
   HaloNames: ENS-compatible registry/resolver — agent identity, agent guardrails,
                 user rules (read by the vault on-chain)
@@ -541,21 +541,21 @@ SEPOLIA (ENS)  halo.eth → linked to HaloNames via L2 resolver (stretch)
 - Events: `Executed`, `Blocked(reason)`, `StopLossTriggered`, `Borrowed`, `Repaid`, `Protected`.
 
 ### StockMarket
-- `buy(token, usdcIn)` / `sell(token, amountIn)` at the NavMirrorFeed price ± 0.3% fee; mints/burns stand-in stocks. Reverts on a stale price or a paused token.
+- `buy(token, usdcIn)` / `sell(token, amountIn)` at the NavMirrorFeed price ± 0.3% fee; mints/burns the testnet stock tokens; pays out real USDC. Reverts on a stale price or a paused token.
 
-### Stand-in stocks (B20-style ERC-20)
+### Testnet stock tokens (ERC-20, 8 decimals)
 - `uiMultiplier()`, `balanceOfUI()`, `toUIAmount()`, `fromUIAmount()`, `pausedFeatures`; minter = StockMarket.
 
 ### NavMirrorFeed
 - Chainlink-style `latestRoundData()`, `decimals() = 8`. `push(answer, updatedAt)` by the server, copying the real Coinbase `nav_price` and `nav_price_updated_at`. Demo overrides only from the demo-admin key, labelled in the UI.
 
-### CreditPool (extends BaseVerifyConsumer)
-- Lends **tUSDC** to vaults. Collateral = Σ raw balance × multiplier × price. Pool max LTV 50% (vault rules are stricter), **liquidation at 75%**, 10% penalty, 5% APR accrued per second.
+### Lending: Morpho Blue (real deployment)
+- One isolated Morpho market per loanable stock: loan = Circle USDC, collateral = stock token, oracle = NavMirrorFeed (`price()` = answer × 1e26), IRM = AdaptiveCurve, **LLTV 77%**. The vault supplies collateral, borrows, repays (by shares when clearing), and PROTECT is a flash-deleverage through `onMorphoRepay`. Anyone (e.g. x402 revenue) can `repay` on the vault's behalf.
 - `enroll(identityHash, expiration, sig)` → Base Verify check; one `identityHash` per credit line.
-- `liquidate(vault)`: anyone may call when LTV ≥ 75% **and** the price is fresh. Emits `Liquidated(vault, token, amountSold, penalty)`.
+- Liquidation is Morpho's own `liquidate`, open to anyone past the LLTV; HALO listens for `Liquidate` events.
 
-### tUSDC
-- Test USDC with a rate-limited in-app faucet. Day 3 decision: switch to Circle's Base Sepolia USDC if x402 (6F) needs it.
+### USDC (real)
+- Circle USDC on Base Sepolia (`0x036CbD53842c5426634e7929541eC2318f3dCF7e`); users get it from faucet.circle.com. No HALO-issued dollar token.
 
 ---
 
@@ -606,7 +606,7 @@ An admin panel for the video:
 - [ ] X post: "Hey Calliope" clip
 
 ### Day 2: Dec 10: contracts + wallet
-- [ ] Foundry: **HaloNames** (ENS-compatible registry: identity + rules), stand-in stocks, NavMirrorFeed, StockMarket, tUSDC, HaloVault (+ factory, reads rules and agents from HaloNames), CreditPool (+ Base Verify)
+- [ ] Foundry: **HaloNames** (ENS-compatible registry: identity + rules), testnet stock tokens, NavMirrorFeed, StockMarket, HaloVault (+ factory, reads rules and agents from HaloNames), Morpho Blue markets, HaloVerify (Base Verify)
 - [ ] Tests: rule reverts, two-agent signature, LTV, liquidation, stale price
 - [ ] Deploy to Base Sepolia; NAV mirror job
 - [ ] Base Account passkey + CDP Paymaster; Builder Code suffix

@@ -137,7 +137,7 @@ Sections below the hero:
 5. **Rules they can't break**: three layers (Selene, your signature, the contract) + "Pause an agent everywhere" kill switch.
 6. **Every decision on-chain**: an animated ENS tree `d42.alice.halo.eth → calliope / selene / you / tx`.
 7. **Market clock**: open/close in your time zone.
-8. **FAQ** + footer: "Testnet build on Base Sepolia. Real prices, stand-in tokens. Not financial advice. Not for US persons."
+8. **FAQ** + footer: "Testnet build on Base Sepolia. Real prices, real USDC and Morpho; testnet stock tokens. Coinbase tokenized stocks are only available to persons in eligible jurisdictions outside of the U.S. Not financial advice."
 
 ### 7.2 Onboarding (mobile, 6 steps, dot stepper on top)
 1. **Welcome:** HALO type-on animation → "Start".

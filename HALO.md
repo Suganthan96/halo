@@ -101,7 +101,7 @@ Halo builds a portfolio, rebalances it, lets you **borrow cash against your stoc
 7. **Borrow without selling:** "I need $100 for rent, don't sell my stocks" → Selene checks loan level, interest and overnight risk → approve → USDC in your wallet.
 8. **Earn and repay:** another app pays $0.50 (x402) for Calliope's daily brief → part of it repays your loan automatically.
 9. **Price drop:** agents speak first, explain *why* (market-wide, temporary or serious) with sources, give options in real money.
-10. **Loan danger:** warnings at 45% and 60%, reserve repayments, opt-in small sales; a **liquidation alert** if the pool liquidates at 75%.
+10. **Loan danger:** warnings at 45% and 60%, reserve repayments, opt-in small sales; a **liquidation alert** the moment Morpho liquidates (77% LTV line), read from Morpho's own `Liquidate` events.
 11. **Guardrail demo:** Selene refuses a rule-breaking trade; a "hacked" Calliope trade without Selene's signature is **reverted by the contract**; pausing Calliope's ENS name locks her out everywhere.
 12. **Decision history:** every decision is on-chain as `dN.alice.halo.eth` with `calliope` / `selene` / `you` / `tx` subnames. Ask "Hey Calliope, why did we buy Nvidia last week?" and she reads the record back.
 13. **Withdraw** any time with Face ID.
@@ -228,7 +228,7 @@ alice.halo.eth                         ← you
 |---|---|
 | **Base Sepolia** (84532) | All contracts and transactions |
 | **Coinbase Tokenized Stocks API** (`api.coinbase.com/v1/tokenized-stocks`) | Real stock list, metadata, NAV prices, pause flags, corporate actions |
-| **B20 token model** | Stand-in testnet stocks with the same interface: `uiMultiplier`, `balanceOfUI`, pause flags |
+| **B20 token model** | ERC-8056 multiplier, pending multiplier (`effectiveAt`), paused features, corporate actions, prospectuses — read from the real mainnet tokens and API |
 | **Chainlink NAV feeds** (mirrored) | Testnet price feed copying the real price **and** its real update time; never act on frozen prices |
 | **Base Verify** (onchain, Base Sepolia) | One credit line per real person (verified X account), via SignerRegistry `0x4f15593fbF7e3491d15080e1610E7AF8deBA1a02` |
 | **Builder Codes (ERC-8021)** | Attribution suffix on every Halo transaction |
@@ -265,10 +265,10 @@ Next.js (TypeScript) PWA · wagmi + viem · Foundry (Solidity) · Neon Postgres 
 |---|---|
 | **HaloNames** | ENS-compatible registry: identity, agent guardrails, user rules (24-hour delay on raising limits), **append-only decision log as subnames** |
 | **HaloVault** (one per user) | Holds your money; executes only plans sent by Calliope, signed by Selene **and approved by you** (your signature), checked against ENS rules; records every decision as ENS subnames |
-| **StockMarket** | Buy/sell stand-in stocks at the NAV price |
-| **Stand-in stocks + NavMirrorFeed** | Testnet versions of TSLAc, NVDAc, … with real prices |
-| **CreditPool** | Lends test USDC against stocks; liquidation at 75%; Base Verify enrolment; `Liquidated` event |
-| **tUSDC** | Test USDC with an in-app faucet |
+| **StockMarket** | Buy/sell at the live NAV price ± 0.30%, paid in **real Circle USDC**; refuses stale or zero prices |
+| **Testnet stock tokens + NavMirrorFeed** | Coinbase stocks exist only on Base mainnet (chain 8453), so each testnet token records its real mainnet token and mirrors its real Chainlink NAV + timestamp. The feed doubles as the Morpho oracle |
+| **Morpho Blue (real)** | Borrow/repay/liquidation on the real Morpho Blue on Base Sepolia: USDC markets for NVDA, AAPL, GOOGL, META, SPCX (the five Morpho lists on mainnet), AdaptiveCurve IRM, LLTV 77% |
+| **HaloVerify (Base Verify)** | BaseVerifyConsumer: provider `x`, `verified eq true`; one X account per borrower; gasless relayed claim |
 
 ---
 
@@ -304,7 +304,7 @@ Liquidation alerts can't be muted. Urgent alerts repeat every 2 minutes until yo
 | Day | Build | Build-in-public post |
 |---|---|---|
 | **Dec 9** | PWA, "Hey Calliope" wake word, voice in/out, earbud taps, buttons, spoken code, stock data, Calliope (Groq) + Selene (OpenRouter) loop | "Hey Calliope" clip |
-| **Dec 10** | Contracts (HaloNames, Vault, StockMarket, stand-in stocks, feeds, CreditPool, tUSDC) + tests, deploy, passkey wallet, paymaster, Builder Codes, first on-chain trades | "Selene can veto Calliope on-chain" |
+| **Dec 10** | Contracts (HaloNames, Vault, StockMarket, testnet stock tokens, NAV mirror feeds, Morpho markets, HaloVerify) + tests, deploy, passkey wallet, paymaster, Builder Codes, first on-chain trades | "Selene can veto Calliope on-chain" |
 | **Dec 11** | Price drops, stop-loss, borrowing, loan protection, liquidation alerts, market clock, push, ENS records + kill switch + **decision log subnames + history screen**, Base Verify, x402 earn → repay, demo mode, guardrail demo | Sneak peek |
 | **Dec 12** | Morning briefing, polish, record the 3-minute Loom, post on X tagging @buildonbase, submit the form (target 18:00 UTC; hard deadline 23:59 UTC) | Final demo |
 
@@ -349,4 +349,41 @@ Blue and white, dot-matrix headings, a dotted "halo" ring that reacts to voice. 
 - Native apps for listening with the screen locked.
 - A **private decision log** (only hashes on-chain, details readable by you).
 
-*Testnet build: stock prices are real; trades use stand-in tokens on Base Sepolia, clearly labelled. Not financial advice.*
+*Testnet build on Base Sepolia. Real: Circle USDC, Morpho Blue, Base Verify, live Coinbase NAV prices. Testnet-only: the stock tokens (Coinbase's exist only on Base mainnet). Coinbase tokenized stocks are only available to persons in eligible jurisdictions outside of the U.S. Not financial advice.*
+
+
+---
+
+## Deployed on Base Sepolia (chain 84532)
+
+| Contract | Address |
+|---|---|
+| HaloNames (ENS-compatible names, rules, decision log) | `0xff05A240Cc6ECeDdd9ba4D5A2110726A2bF1AF96` |
+| HaloVaultFactory | `0x837FA01800a75cA0435b30761355cb259022fe7b` |
+| HaloVault implementation | `0xaa5953527F2dc7eCe723f15909323Bb5C6B242Be` |
+| StockMarket | `0x3bD3794B120Dbe1cbf85d2C870b84DefFC618f14` |
+| HaloVerify (Base Verify consumer) | `0xA2bA3e439584717F90aD48E1aBE73e276057F6B9` |
+| **Circle USDC (real)** | `0x036CbD53842c5426634e7929541eC2318f3dCF7e` |
+| **Morpho Blue (real)** | `0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb` |
+| **AdaptiveCurve IRM (real)** | `0x46415998764C29aB2a25CbeA6254146D50D22687` |
+| **Base Verify SignerRegistry (real)** | `0x4f15593fbF7e3491d15080e1610E7AF8deBA1a02` |
+| Calliope (sends plans) | `0x98C13Eb0CE39ADDf1342C1227A7c096eA544ca72` |
+| Selene (signs plans) | `0x3fF7310Ec9971e96dD2Ff0995d97C056216558AE` |
+
+| Stock | Testnet token | NAV mirror feed | Morpho market |
+|---|---|---|---|
+| AAPL | `0x9523703D19cD704562477be51bdf0aE6f9A9Ad4b` | `0x503ae4E02E2b26B68551142cbF6cAFfee63Dfb6c` | ✅ `0xd8964851…` |
+| AMZN | `0xc34D51bcc976f845A8E0Bb72232b2D1d9FA40798` | `0xf861A1C91bEb5eC3D04d4505c01E385CDb30E83c` | — |
+| ANT | `0xd4B7936cee3E79344a12293d16F84eFEB1BE960d` | `0xf42E871bd05D5ae885222708897fD4D6b0C310c1` | — |
+| CRCL | `0x15EAD7feF232152590F9943B6deF44c0Db71f942` | `0x3028b6E596D08705e6Bdc27815A30D90987Cb06F` | — |
+| GOOGL | `0xb32bDb240c79e7953Acc9f4d148C669D00542207` | `0xCcf4be2e380cF82eb027b2DD3d97Ed7c5619d112` | ✅ `0xfcf1bc45…` |
+| INTC | `0x9b2135EdD924daa29066A910ce40182261F2B04E` | `0xc544644cd47205F82844877da6EA9Af3BA393A38` | — |
+| META | `0xE29c6D17CAe1c958F3f7cFbaD61795811A9f3347` | `0x9d3a887bB6aD01b57ed05aA946C0E8af60ec9501` | ✅ `0x9670464b…` |
+| MSFT | `0x9f629C7020059Ed8f637BfFF9a54f486b3EDA0BD` | `0x48568d5f1a531b5C49f86da34767130724136414` | — |
+| MSTR | `0x21725f4222248CBCb2c7D8ecE76c309e5982efc9` | `0xEc2ac5a01854F28A7E79b6a33104378915EE5208` | — |
+| NVDA | `0xd7094883491626Dc36cD4908bF1FD65396796852` | `0x9e8FA084c02f38D5959d2582573050Db22b8aa71` | ✅ `0xef082f61…` |
+| SNDK | `0xd1BA8224634Fa39306d77095f62503450c8C1937` | `0x18232F8A4088A5F0e1F703d40C22991fD897C661` | — |
+| SPCX | `0x59D28309FF85B1FcAcD9632d244d88a94494c337` | `0xdaa88156B5e0805A0AaF19EEed75106698efED5B` | ✅ `0x62b80cf0…` |
+| TSLA | `0xd386511a7a72374dA73a6E9A8E7fd59f5b01b8B7` | `0x2De58490401A96989bb18707464EE11b035b029A` | — |
+
+**Verified live:** `demo7612.halo.eth` → "buy fifty cents of nvidia" → Selene amended to $0.45 (15% cap) → approved → `d1.demo7612.halo.eth`; then "buy twenty cents of apple" → `d2.demo7612.halo.eth`, both with `calliope.` / `selene.` / `you.` / `tx.` records on chain.
