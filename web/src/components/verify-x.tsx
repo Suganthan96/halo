@@ -4,25 +4,43 @@ import { useCallback, useEffect, useState } from "react";
 import { createSiweMessage } from "viem/siwe";
 import deployments from "@/lib/deployments.json";
 import { deviceAccount } from "@/lib/device";
+import { savedOwner, signMessageWithPasskey } from "@/lib/passkey";
+import type { Address } from "viem";
 
 const VERIFY = (deployments as { verify: `0x${string}` }).verify;
 
-/** Base Verify (onchain, Base Sepolia): a verified X account unlocks borrowing. One account per person. */
-export function VerifyX() {
+/**
+ * Base Verify (onchain, Base Sepolia): a verified X account unlocks borrowing. One account per person.
+ * The vault checks verification against its owner, so the owner signs: the passkey wallet (Base
+ * Account) when it owns the vault, otherwise this browser's key.
+ */
+export function VerifyX({ vault }: { vault: Address }) {
   const [state, setState] = useState<"unknown" | "no" | "yes" | "busy">("unknown");
   const [msg, setMsg] = useState<string | null>(null);
 
   const check = useCallback(async () => {
-    const r = await fetch(`/api/verify?address=${deviceAccount().address}`).then((x) => x.json()).catch(() => null);
+    const r = await fetch(`/api/verify?vault=${vault}`).then((x) => x.json()).catch(() => null);
     setState(r?.verified ? "yes" : "no");
-  }, []);
+    return r?.owner as Address | undefined;
+  }, [vault]);
 
   const verify = useCallback(async () => {
     setState("busy");
     setMsg(null);
-    const acct = deviceAccount();
+    const owner = await check();
+    if (!owner) {
+      setState("no");
+      return setMsg("Couldn't read the vault's owner.");
+    }
+    const device = deviceAccount();
+    const passkey = savedOwner();
+    const usePasskey = passkey?.toLowerCase() === owner.toLowerCase();
+    if (!usePasskey && device.address.toLowerCase() !== owner.toLowerCase()) {
+      setState("no");
+      return setMsg("Sign in with the passkey that owns this vault first.");
+    }
     const message = createSiweMessage({
-      address: acct.address,
+      address: owner,
       chainId: 84532,
       domain: location.host,
       uri: location.origin,
@@ -33,11 +51,17 @@ export function VerifyX() {
       statement: "Claim eligibility for a Base Verify onchain benefit.",
       resources: [`eip155:84532:${VERIFY}`],
     });
-    const signature = await acct.signMessage({ message });
+    let signature: `0x${string}`;
+    try {
+      signature = usePasskey ? await signMessageWithPasskey(owner, message) : await device.signMessage({ message });
+    } catch {
+      setState("no");
+      return setMsg("Signature cancelled.");
+    }
     const r = await fetch("/api/verify", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ message, signature, address: acct.address }),
+      body: JSON.stringify({ message, signature, address: owner }),
     }).then((x) => x.json());
     if (r.ok) {
       setState("yes");
@@ -50,7 +74,7 @@ export function VerifyX() {
     }
     setState("no");
     setMsg(r.reason === "conditions_not_satisfied" ? "Your X account isn't verified (blue check needed)." : r.reason);
-  }, []);
+  }, [check]);
 
   useEffect(() => {
     queueMicrotask(() => void check());

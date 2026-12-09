@@ -2,7 +2,7 @@
 // Base Account: a passkey smart wallet (Face ID / Touch ID / security key). It is the vault's
 // owner; it signs in with SIWE and approves big trades with EIP-712. No seed phrase, no extension.
 import { createBaseAccountSDK } from "@base-org/account";
-import { numberToHex, type Address, type Hex } from "viem";
+import { numberToHex, toHex, type Address, type Hex } from "viem";
 import { CHAIN_ID, typedPlan, type ExecPlan, type Memo } from "./plan-typed";
 
 const OWNER = "halo.owner";
@@ -66,4 +66,11 @@ export async function signPlanWithPasskey(owner: Address, vault: Address, plan: 
     (_, v) => (typeof v === "bigint" ? v.toString() : v),
   );
   return (await p.request({ method: "eth_signTypedData_v4", params: [owner, json] })) as Hex;
+}
+
+/** Plain message signature (EIP-191) from the passkey wallet, e.g. the Base Verify SIWE. */
+export async function signMessageWithPasskey(owner: Address, message: string): Promise<Hex> {
+  const p = provider();
+  await p.request({ method: "wallet_switchEthereumChain", params: [{ chainId: numberToHex(CHAIN_ID) }] }).catch(() => {});
+  return (await p.request({ method: "personal_sign", params: [toHex(message), owner] })) as Hex;
 }

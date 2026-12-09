@@ -1,6 +1,6 @@
 import { isAddress, type Address, type Hex } from "viem";
 import { builderSuffix, calliopeWallet, client, dep } from "@/lib/chain";
-import { haloVerifyAbi } from "@/lib/abi";
+import { haloVaultAbi, haloVerifyAbi } from "@/lib/abi";
 
 /**
  * Base Verify onchain flow (docs: sdks/base-verify/verify-users-onchain).
@@ -9,10 +9,16 @@ import { haloVerifyAbi } from "@/lib/abi";
  *      HaloVerify.claimFor(user, identityHash, expiration, signature).
  */
 export async function GET(req: Request) {
-  const a = new URL(req.url).searchParams.get("address");
-  if (!a || !isAddress(a)) return Response.json({ error: "address required" }, { status: 400 });
-  const verified = await client.readContract({ address: dep.verify, abi: haloVerifyAbi, functionName: "isVerified", args: [a] });
-  return Response.json({ verified, contract: dep.verify });
+  const u = new URL(req.url);
+  const vault = u.searchParams.get("vault");
+  let a = u.searchParams.get("address");
+  // The vault checks verification against its owner, so resolve the owner when given a vault.
+  if (vault && isAddress(vault)) {
+    a = await client.readContract({ address: vault as Address, abi: haloVaultAbi, functionName: "owner" });
+  }
+  if (!a || !isAddress(a)) return Response.json({ error: "address or vault required" }, { status: 400 });
+  const verified = await client.readContract({ address: dep.verify, abi: haloVerifyAbi, functionName: "isVerified", args: [a as Address] });
+  return Response.json({ owner: a, verified, contract: dep.verify });
 }
 
 export async function POST(req: Request) {

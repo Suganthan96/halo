@@ -167,7 +167,7 @@ export function VaultPanel({ saved, view, onReset }: { saved: SavedVault; view: 
           </a>
         </div>
       )}
-      {!empty && <VerifyX />}
+      {!empty && <VerifyX vault={saved.address} />}
       <button onClick={onReset} className="mt-3 font-mono text-[11px] text-gray-500 hover:text-danger">
         use another vault
       </button>
