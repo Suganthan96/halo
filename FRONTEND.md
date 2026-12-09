@@ -148,6 +148,7 @@ Sections below the hero:
 6. **Your rules:** speak or tap through presets → rules card (dot gauges per limit) → Selene's gap check → Face ID → "Saved to `alice.halo.eth`" chip → deposit test USDC.
 
 ### 7.3 Listen (home, the heart of the app)
+> **3D version:** the halo ring becomes the **debate stage** with Calliope and Selene as 3D orbs and the proposal card floating between them (Section 7A.1). The 2D layout below is the fallback.
 ```
 ┌──────────────────────────────┐
 │ ●HALO   ● Market open  🎧 Taps on │
@@ -179,6 +180,7 @@ Sections below the hero:
 - **Listening mode** (screen kept awake): switches to `--night` with a glowing blue dot ring and dot-matrix clock, like the NOMAD sample: dark, calm, low battery.
 
 ### 7.4 Portfolio
+> **3D version:** the **Dot City** at the top, list below (Section 7A.2), with the vault and loan halo ring underneath (7A.3).
 - Total value in big `<DotNumber>` (`$1,240.18`), day change in mono, market clock pill.
 - Donut of holdings (blue shades) or a **dot-grid allocation** (100 dots coloured by stock).
 - Holding rows with a weight-vs-cap dot gauge; cash reserve row.
@@ -203,6 +205,7 @@ Sections below the hero:
 - "Change by voice" button.
 
 ### 7.8 Agents
+> **3D version:** each agent card shows its **3D orb** large and rotating, with its ENS records floating as chips around it.
 - Identity cards for `calliope.halo.eth` and `selene.halo.eth`: avatar, role, status, allowed actions, caps, `agent-context` text, address, "View on explorer".
 - Admin-only: **Pause agent** (kill switch) with a confirm sheet.
 
@@ -214,6 +217,78 @@ Sections below the hero:
 - Price shock (−9% / −22%), freeze feed, buyer-bot x402 payment, hacked-agent trade, pause Calliope.
 
 ---
+
+## 7A. The 3D layer: agents, holdings, vault 🧊
+
+**Style rule:** 3D, but still blue-and-white and still made of **dots**. Everything is built from small glowing cubes/points (voxels), so the 3D world matches the dot-matrix type. Matte white surfaces, electric-blue emissive dots, a soft blue rim light, a light bloom glow. No realistic metal, no dark gaming look (except listening mode).
+
+### 7A.1 The agents as 3D beings
+| | 🟣 **Calliope** | 🔵 **Selene** |
+|---|---|---|
+| Shape | A **sphere of ~4,000 blue voxel dots**, slightly fluid, like a living speaker | A **lavender moon** of dots with a **thin orbiting ring** of dots (Selene = the Moon) |
+| Idle | Slow breathing (dots drift in and out) | Slow rotation, ring orbits |
+| Listening to you | Dots ripple with your voice volume | Leans in slightly (moves 5% closer) |
+| Thinking | A wave of light runs across the dots | Ring speeds up, dots "scan" top to bottom |
+| Speaking | Surface displaces with her voice amplitude (lip-sync from the TTS audio level) | Same, in lavender; ring pulses with each word |
+| Agree | Both orbs drift together, a **blue bridge of dots** forms between them | |
+| Counter / disagree | Orbs push slightly apart, a small dot "spark" jumps between them | |
+| Signed + executed | Selene's ring closes into a **seal**, a beam of dots shoots down into your vault | |
+| Blocked | Dots scatter and fall, then re-form (red flash only on the vault) | |
+| Paused (kill switch) | Dots freeze and turn gray, ENS chip shows `paused` | |
+
+**The debate stage (Listen screen):** Calliope on the left, Selene on the right, the **proposal card floats between them** in 3D (slight tilt, follows the phone's tilt via gyroscope). Your approve tap sends a ripple from the card into the vault below.
+
+### 7A.2 Holdings: the "Dot City"
+Your portfolio as a small **3D city of voxel towers** on a white grid:
+- **One tower per stock**, made of stacked blue dots. **Height = value**, the stock's icon floats on top, ticker in dot-matrix on the base.
+- **Day change:** the top dots glow brighter when up, dim and drip down a little when down.
+- **Your 15% cap is a glass plane**: towers that go above it glow and get a ⚠ chip. You *see* your rules.
+- **Cash reserve** = a low flat block of white dots; **loan** = a thin blue chain linking the towers to the vault.
+- **Interact:** drag to rotate, pinch to zoom, **tap a tower** → it lifts up and the holding sheet opens (value, cost, P&L, weight gauge, "Ask about this").
+- **Live:** when a trade executes, new dots **rain down** onto the tower and it grows; a sale lifts dots off and they fly into the vault as USDC.
+- A **2D list stays under the city** for quick reading and accessibility.
+
+**Holding detail:** a **3D token coin** (white coin, blue dot-matrix ticker, slow spin, tilts with the phone) above a clean price chart.
+
+### 7A.3 The vault and the loan
+- Your **vault is a glass cube** sitting under the city; holdings show as tiny coins inside.
+- **Loan level = a halo ring around the vault** that fills with blue dots: 30% calm, 45% brighter, **60% the ring turns red and pulses**, 75% the ring cracks (liquidation animation, then rebuilds smaller).
+- Borrowing: USDC dots stream out of the pool into your wallet; repaying streams them back.
+
+### 7A.4 Decision log in 3D
+- `d42.alice.halo.eth` as a **floating node** with four child nodes (`calliope`, `selene`, `you`, `tx`) connected by dotted lines. Tap a node to read its ENS records. The full history is a slowly rotating **constellation** of decisions (blue = executed, gray = rejected, red = blocked/liquidated).
+
+### 7A.5 Landing hero in 3D
+- The voice-market wave becomes a **field of 3D voxel bars** (instanced) gently rolling like a market, with Calliope and Selene orbs floating above it and the HALO dot text in front. Mouse/scroll parallax.
+
+### 7A.6 How it's built
+| Need | Choice |
+|---|---|
+| 3D engine | **React Three Fiber** (Three.js for React) + **drei** helpers |
+| Thousands of dots fast | `InstancedMesh` / `Points` with a custom shader (one draw call per object) |
+| Agent motion | Vertex shader with noise + an audio-level uniform (from the Web Audio analyser / TTS level) |
+| Glow | `@react-three/postprocessing` Bloom (low intensity) |
+| Glass (cap plane, vault) | Simple transparent material; transmission glass only on laptop |
+| Animation | `@react-spring/three` or Motion for 3D state changes |
+| Gyroscope tilt | `DeviceOrientation` (with iOS permission prompt) |
+
+### 7A.7 Performance and fallbacks
+- **Lazy-loaded:** 3D loads after the first screen is visible (dynamic import), so the app opens fast.
+- **Budget:** under 30,000 dots per scene on phones, pixel ratio capped at 1.5, 60 fps target, render paused when the tab is hidden or nothing moves.
+- **Quality switch:** High (laptop) · Low (phone: no bloom, fewer dots) · **Off**.
+- **Fallback to 2D** automatically when WebGL is missing, battery saver is on, or `prefers-reduced-motion` is set: the 2D halo ring, dot gauges and list from the sections above.
+- Every 3D view has the same information as text next to it (screen readers never depend on 3D).
+
+### 7A.8 Priority (time is short)
+| Priority | 3D piece |
+|---|---|
+| **Must** | Calliope + Selene orbs with all states (the hero of the demo) |
+| **Must** | Dot City holdings with tap-to-open |
+| Should | Vault + loan halo ring |
+| Could | 3D landing hero |
+| Could | Decision constellation, holding coin |
+
+If time runs out: keep the agent orbs and the Dot City; everything else falls back to the 2D designs.
 
 ## 8. Motion
 | Moment | Animation | Duration |
@@ -254,6 +329,7 @@ All motion off with `prefers-reduced-motion`.
 | Dot-matrix | Custom `<DotText>` / `<DotNumber>` (SVG) + Doto fallback via `next/font` |
 | Fonts | Geist, Geist Mono, Inter Tight (sticker) via `next/font` |
 | Charts | Custom SVG (dot gauges, donut, stress bars), no heavy chart library |
+| 3D | React Three Fiber + drei + postprocessing (Section 7A.6) |
 | Audio visuals | Web Audio `AnalyserNode` → wave bars and ring |
 | Icons | Lucide |
 
@@ -262,9 +338,9 @@ All motion off with `prefers-reduced-motion`.
 ## 12. Frontend build order (fits the main plan)
 | Day | Frontend work |
 |---|---|
-| **Dec 9** | Tokens + fonts, `<DotText>`, buttons, Listen screen (ring, wave, captions, bubbles, proposal card), onboarding steps 1–5 |
-| **Dec 10** | Portfolio, passkey flow, onboarding step 6 (rules + deposit), real proposal → approve → tx toast |
-| **Dec 11** | Loan screen + gauges, alerts (incl. liquidation sheet), Log + decision detail, Rules (ENS), Agents, Demo panel, listening (night) mode |
-| **Dec 12** | Landing page, polish, motion, PWA icons/splash, accessibility pass, screenshots for the Loom |
+| **Dec 9** | Tokens + fonts, `<DotText>`, buttons, Listen screen (ring, wave, captions, bubbles, proposal card), onboarding steps 1–5, **3D agent orbs (Calliope + Selene, idle / listening / speaking)** |
+| **Dec 10** | Portfolio + **3D Dot City**, passkey flow, onboarding step 6 (rules + deposit), real proposal → approve → tx toast, **orb states: agree / counter / signed / blocked** |
+| **Dec 11** | Loan screen + gauges + **3D vault and loan halo**, alerts (incl. liquidation sheet), Log + decision detail, Rules (ENS), Agents (3D portraits), Demo panel, listening (night) mode |
+| **Dec 12** | Landing page (**3D hero** if time), polish, motion, 2D fallbacks check, PWA icons/splash, accessibility pass, screenshots for the Loom |
 
 **Definition of done:** every screen works at 375 px and 1440 px, every spoken line has a caption, every action has a button, and nothing uses red except danger.
