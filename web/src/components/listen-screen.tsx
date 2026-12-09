@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { HaloRing, type RingMode } from "@/components/halo-ring";
+import { type RingMode } from "@/components/halo-ring";
+import { AgentOrbs } from "@/components/agent-orbs";
 import { DotText } from "@/components/dot-text";
 import { WakeRecognizer, speechSupported } from "@/lib/voice/recognizer";
 import { speak, stopSpeaking } from "@/lib/voice/tts";
@@ -332,7 +333,7 @@ export function ListenScreen() {
       </header>
 
       <section className="mt-6 flex flex-col items-center gap-3">
-        <HaloRing mode={mode} getLevel={getLevel} size={260} />
+        <AgentOrbs mode={mode} getLevel={getLevel} height={240} />
         <DotText text={statusText} dot={5} gap={1.5} color={mode === "selene" ? "var(--blue-300)" : "var(--blue)"} />
         <p className="h-6 text-center text-gray-500">
           {interim

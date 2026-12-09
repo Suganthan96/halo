@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { DotText } from "@/components/dot-text";
 import { deviceAccount, saveVault, type SavedVault } from "@/lib/device";
 import { VerifyX } from "@/components/verify-x";
+import { DotCity } from "@/components/dot-city";
 import { prefetchNonce, signInWithPasskey, type PasskeyProof } from "@/lib/passkey";
 
 export type VaultView = {
@@ -125,6 +126,11 @@ export function VaultPanel({ saved, view, onReset }: { saved: SavedVault; view: 
             cash {usd(view.usdc)} · stocks {usd(view.total - view.usdc)}
             {view.debt > 0 ? ` · loan ${usd(view.debt)}` : ""}
           </p>
+          {view.holdings.length > 0 && (
+            <div className="mt-3">
+              <DotCity holdings={view.holdings} cash={view.usdc} />
+            </div>
+          )}
           {view.holdings.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2">
               {view.holdings.map((h) => (
