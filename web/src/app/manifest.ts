@@ -5,8 +5,17 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "HALO",
     short_name: "HALO",
     description:
-      "Two AI agents in your ear that grow, borrow against and protect your stocks on Base.",
+      "Trade tokenized stocks on Base with your voice. Calliope proposes, Selene checks, nothing moves without your yes.",
+    id: "/app",
     start_url: "/app",
+    scope: "/",
+    lang: "en",
+    categories: ["finance"],
+    shortcuts: [
+      { name: "Talk to Calliope", url: "/app", icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
+      { name: "Stocks", url: "/app/stocks", icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
+      { name: "Decisions", url: "/app/log", icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
+    ],
     display: "standalone",
     background_color: "#ffffff",
     theme_color: "#0000ff",

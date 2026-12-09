@@ -39,7 +39,7 @@ export async function signInWithPasskey(nonce: string): Promise<PasskeyProof> {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ address: acct.address, ...siwe }),
   }).then((r) => r.json());
-  if (!ok.ok) throw new Error("Couldn't verify the passkey sign-in.");
+  if (!ok.ok) throw new Error(`Couldn’t verify the passkey sign-in (${ok.error}).`);
   localStorage.setItem(OWNER, acct.address);
   return { address: acct.address, ...siwe };
 }
