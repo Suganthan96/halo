@@ -1,0 +1,126 @@
+"use client";
+
+import { useState } from "react";
+import { DotText } from "@/components/dot-text";
+import { deviceAccount, saveVault, type SavedVault } from "@/lib/device";
+
+export type VaultView = {
+  name: string;
+  usdc: number;
+  total: number;
+  debt: number;
+  decisions: number;
+  holdings: { ticker: string; units: number; collateral: number; value: number; price: number; debt: number; ltv: number | null }[];
+};
+
+const usd = (x: number) => `$${x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** Claim yourname.halo.eth + a vault (gasless), then fund it with real Base Sepolia USDC. */
+export function Onboard({ onDone }: { onDone: (v: SavedVault) => void }) {
+  const [label, setLabel] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const create = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      const key = deviceAccount().address;
+      const r = await fetch("/api/onboard", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ label, approvalKey: key }),
+      }).then((x) => x.json());
+      if (!r.ok) throw new Error(r.error);
+      const v = { address: r.vault, name: r.name ?? `${label}.halo.eth` };
+      saveVault(v);
+      onDone(v);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="rounded-3xl border border-gray-100 bg-white p-5">
+      <p className="font-mono text-xs text-gray-500">STEP 1 · YOUR NAME + VAULT</p>
+      <p className="mt-2 text-ink">Claim a name. Your vault, rules and every decision live under it, on chain.</p>
+      <div className="mt-3 flex items-center gap-2">
+        <input
+          value={label}
+          onChange={(e) => setLabel(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
+          placeholder="alice"
+          maxLength={20}
+          className="h-12 min-w-0 flex-1 rounded-full border border-gray-100 px-5 outline-none focus:border-blue"
+        />
+        <span className="font-mono text-sm text-gray-500">.halo.eth</span>
+      </div>
+      <button
+        disabled={busy || label.length < 3}
+        onClick={create}
+        className="mt-3 h-12 w-full rounded-full bg-blue font-medium text-white disabled:opacity-40"
+      >
+        {busy ? "Creating on Base Sepolia…" : "Create my vault (free)"}
+      </button>
+      {err && <p className="mt-2 text-sm text-danger">{err}</p>}
+    </section>
+  );
+}
+
+export function VaultPanel({ saved, view, onReset }: { saved: SavedVault; view: VaultView | null; onReset: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const empty = view && view.total < 0.01;
+  return (
+    <section className="rounded-3xl border border-gray-100 bg-white p-5">
+      <div className="flex items-center justify-between font-mono text-xs text-gray-500">
+        <a href={`https://sepolia.basescan.org/address/${saved.address}`} target="_blank" rel="noreferrer" className="hover:text-blue">
+          {saved.name} ↗
+        </a>
+        <span>{view ? `${view.decisions} decisions on chain` : "loading…"}</span>
+      </div>
+      {view && (
+        <>
+          <div className="mt-2">
+            <DotText text={usd(view.total - view.debt).replace(/,/g, "")} dot={5} gap={1.5} />
+          </div>
+          <p className="mt-1 font-mono text-xs text-gray-500">
+            cash {usd(view.usdc)} · stocks {usd(view.total - view.usdc)}
+            {view.debt > 0 ? ` · loan ${usd(view.debt)}` : ""}
+          </p>
+          {view.holdings.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {view.holdings.map((h) => (
+                <span key={h.ticker} className="rounded-full bg-blue-50 px-3 py-1 font-mono text-xs text-blue">
+                  {h.ticker} {usd(h.value)}
+                  {h.debt > 0 && h.ltv !== null ? ` · loan ${(h.ltv * 100).toFixed(0)}%` : ""}
+                </span>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+      {empty && (
+        <div className="mt-4 rounded-2xl bg-lavender p-4 text-sm text-blue">
+          <p className="font-medium">STEP 2 · Add test USDC (real Circle USDC on Base Sepolia)</p>
+          <p className="mt-1">Get free USDC at the Circle faucet (network: Base Sepolia) and send it to your vault:</p>
+          <button
+            onClick={() => {
+              void navigator.clipboard.writeText(saved.address);
+              setCopied(true);
+            }}
+            className="mt-2 w-full truncate rounded-full bg-white px-4 py-2 font-mono text-xs"
+          >
+            {copied ? "Copied ✓" : saved.address}
+          </button>
+          <a href="https://faucet.circle.com" target="_blank" rel="noreferrer" className="mt-2 block text-center underline">
+            Open faucet.circle.com ↗
+          </a>
+        </div>
+      )}
+      <button onClick={onReset} className="mt-3 font-mono text-[11px] text-gray-500 hover:text-danger">
+        use another vault
+      </button>
+    </section>
+  );
+}

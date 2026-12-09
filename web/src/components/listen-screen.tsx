@@ -8,9 +8,11 @@ import { speak, stopSpeaking } from "@/lib/voice/tts";
 import { EarbudTaps, type Tap } from "@/lib/voice/earbuds";
 import { MicLevel } from "@/lib/voice/mic-level";
 import { newCode, readDecision } from "@/lib/approval";
-import type { AgentName, Proposal, TalkResponse } from "@/lib/types";
+import type { AgentName, ExecuteResponse, Proposal, TalkResponse } from "@/lib/types";
+import { Onboard, VaultPanel, type VaultView } from "@/components/vault-panel";
+import { savedVault, saveVault, signPlan, type SavedVault } from "@/lib/device";
 
-type Msg = { id: number; who: AgentName | "you"; text: string };
+type Msg = { id: number; who: AgentName | "you"; text: string; link?: { href: string; label: string } };
 type Pending = Proposal & { code: number; expiresAt: number };
 
 const APPROVAL_MS = 120_000;
@@ -28,6 +30,36 @@ export function ListenScreen() {
   const [typed, setTyped] = useState("");
   const [now, setNow] = useState(0);
   const [preview, setPreview] = useState(false);
+  const [vault, setVault] = useState<SavedVault | null>(null);
+  const [view, setView] = useState<VaultView | null>(null);
+  const vaultRef = useRef<SavedVault | null>(null);
+  const history = useRef<{ who: "you" | AgentName; text: string }[]>([]);
+
+  const refresh = useCallback(async () => {
+    const v = vaultRef.current;
+    if (!v) return;
+    const r = await fetch(`/api/vault?address=${v.address}`).then((x) => x.json()).catch(() => null);
+    if (r && !r.error) {
+      setView({
+        name: r.name,
+        usdc: r.usdc,
+        total: r.total,
+        debt: r.debt,
+        decisions: r.decisions,
+        holdings: r.holdings.filter((h: VaultView["holdings"][number]) => h.value > 0.005 || h.debt > 0),
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    const v = savedVault();
+    vaultRef.current = v;
+    // Restore after hydration (localStorage is browser-only).
+    queueMicrotask(() => setVault(v));
+    if (v) void refresh();
+    const id = setInterval(() => void refresh(), 30_000);
+    return () => clearInterval(id);
+  }, [refresh]);
 
   const rec = useRef<WakeRecognizer | null>(null);
   const taps = useRef<EarbudTaps | null>(null);
@@ -44,8 +76,10 @@ export function ListenScreen() {
 
   const getLevel = useCallback(() => mic.current?.level() ?? 0, []);
 
-  const add = (who: Msg["who"], text: string) =>
-    setMsgs((m) => [...m.slice(-30), { id: ++msgId, who, text }]);
+  const add = (who: Msg["who"], text: string, link?: Msg["link"]) => {
+    history.current = [...history.current.slice(-10), { who, text }];
+    setMsgs((m) => [...m.slice(-30), { id: ++msgId, who, text, link }]);
+  };
 
   const flash = (t: string) => {
     setToast(t);
@@ -70,14 +104,40 @@ export function ListenScreen() {
       updatePending(null);
       if (approve) {
         add("you", `Approved (${how})`);
-        flash("Approved · execution connects to your vault in a later step");
-        await say("calliope", `Approved. ${p.headline.toLowerCase().replace("$", "")} is queued.`);
+        setMode("thinking");
+        try {
+          const memo = { ...p.exec.memo, approval: how };
+          const userSig = await signPlan(p.exec.vault, p.exec.plan, memo);
+          const r = (await fetch("/api/execute", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ ticket: p.exec.ticket, approval: how, userSig }),
+          }).then((x) => x.json())) as ExecuteResponse;
+          if (!r.ok) {
+            await say("selene", r.error ?? "That didn't go through. Nothing moved.");
+          } else {
+            await say("calliope", r.say?.calliope ?? "Done.");
+            if (r.decision && r.explorer) {
+              add("selene", `Recorded on chain as ${r.decision.name}`, { href: r.explorer, label: "view transaction ↗" });
+              rec.current?.pause();
+              setMode("selene");
+              await speak("selene", r.say?.selene ?? "Recorded on chain.");
+              rec.current?.resume();
+            }
+            flash(`✓ ${r.decision?.result ?? "Executed"}`);
+            void refresh();
+          }
+        } catch {
+          await say("selene", "I couldn't reach the vault. Nothing moved.");
+        } finally {
+          setMode("idle");
+        }
       } else {
         add("you", `Rejected (${how})`);
         await say("selene", "Okay, nothing happens.");
       }
     },
-    [say],
+    [say, refresh],
   );
 
   const onTap = useCallback(
@@ -112,7 +172,7 @@ export function ListenScreen() {
         const res = await fetch("/api/talk", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ text }),
+          body: JSON.stringify({ text, vault: vaultRef.current?.address, history: history.current.slice(-8) }),
         });
         const data = (await res.json()) as TalkResponse;
         setPreview(Boolean(data.preview));
@@ -136,6 +196,7 @@ export function ListenScreen() {
     },
     [decide, say],
   );
+
 
   const start = async () => {
     setError(null);
@@ -245,6 +306,30 @@ export function ListenScreen() {
         {error && <p className="text-center text-sm text-danger">{error}</p>}
       </section>
 
+      <div className="mt-6">
+        {vault ? (
+          <VaultPanel
+            saved={vault}
+            view={view}
+            onReset={() => {
+              saveVault(null);
+              vaultRef.current = null;
+              setVault(null);
+              setView(null);
+            }}
+          />
+        ) : (
+          <Onboard
+            onDone={(v) => {
+              vaultRef.current = v;
+              setVault(v);
+              void refresh();
+              flash(`✓ ${v.name} is yours`);
+            }}
+          />
+        )}
+      </div>
+
       <section aria-live="polite" className="mt-6 flex flex-1 flex-col gap-2">
         {msgs.map((m) => (
           <div
@@ -261,6 +346,11 @@ export function ListenScreen() {
               {m.who === "you" ? "You" : m.who}
             </span>
             {m.text}
+            {m.link && (
+              <a href={m.link.href} target="_blank" rel="noreferrer" className="ml-2 underline">
+                {m.link.label}
+              </a>
+            )}
           </div>
         ))}
       </section>
@@ -268,7 +358,7 @@ export function ListenScreen() {
       {pending && (
         <section className="sticky bottom-3 mt-4 rounded-3xl border border-gray-100 bg-white p-5 shadow-[0_8px_30px_rgba(0,0,255,0.08)]">
           <div className="flex items-center justify-between font-mono text-xs text-gray-500">
-            <span>PROPOSAL · Selene agrees</span>
+            <span>PROPOSAL · Selene {pending.verdict === "AMEND" ? "amended" : "agrees"}</span>
             <span>{Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, "0")}</span>
           </div>
           <div className="mt-3">
