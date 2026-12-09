@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DotText } from "@/components/dot-text";
 import { deviceAccount, saveVault, type SavedVault } from "@/lib/device";
 import { VerifyX } from "@/components/verify-x";
+import { prefetchNonce, signInWithPasskey, type PasskeyProof } from "@/lib/passkey";
 
 export type VaultView = {
   name: string;
@@ -21,6 +22,23 @@ export function Onboard({ onDone }: { onDone: (v: SavedVault) => void }) {
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [nonce, setNonce] = useState<string | null>(null);
+  const [passkey, setPasskey] = useState<PasskeyProof | null>(null);
+
+  useEffect(() => {
+    prefetchNonce().then((r) => setNonce(r.nonce)).catch(() => {});
+  }, []);
+
+  const signIn = async () => {
+    if (!nonce) return;
+    setErr(null);
+    try {
+      setPasskey(await signInWithPasskey(nonce));
+    } catch (e) {
+      setErr((e as Error).message);
+      prefetchNonce().then((r) => setNonce(r.nonce)).catch(() => {});
+    }
+  };
 
   const create = async () => {
     setBusy(true);
@@ -30,7 +48,7 @@ export function Onboard({ onDone }: { onDone: (v: SavedVault) => void }) {
       const r = await fetch("/api/onboard", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ label, approvalKey: key }),
+        body: JSON.stringify({ label, approvalKey: key, passkey }),
       }).then((x) => x.json());
       if (!r.ok) throw new Error(r.error);
       const v = { address: r.vault, name: r.name ?? `${label}.halo.eth` };
@@ -47,6 +65,24 @@ export function Onboard({ onDone }: { onDone: (v: SavedVault) => void }) {
     <section className="rounded-3xl border border-gray-100 bg-white p-5">
       <p className="font-mono text-xs text-gray-500">STEP 1 · YOUR NAME + VAULT</p>
       <p className="mt-2 text-ink">Claim a name. Your vault, rules and every decision live under it, on chain.</p>
+      {passkey ? (
+        <p className="mt-3 rounded-2xl bg-blue-50 px-4 py-3 font-mono text-xs text-blue">
+          ✓ Passkey wallet {passkey.address.slice(0, 6)}…{passkey.address.slice(-4)} will own the vault
+        </p>
+      ) : (
+        <button
+          onClick={signIn}
+          disabled={!nonce}
+          className="mt-3 h-12 w-full rounded-full border border-blue font-medium text-blue disabled:opacity-40"
+        >
+          Sign in with passkey (Base Account)
+        </button>
+      )}
+      <p className="mt-2 text-xs text-gray-500">
+        {passkey
+          ? "Your passkey owns the vault and approves big trades. This phone's key approves small ones by voice."
+          : "Optional but recommended: Face ID / Touch ID owns the vault. Skip it and this browser's key owns it."}
+      </p>
       <div className="mt-3 flex items-center gap-2">
         <input
           value={label}

@@ -11,6 +11,7 @@ import { newCode, readDecision } from "@/lib/approval";
 import type { AgentName, ExecuteResponse, Proposal, TalkResponse } from "@/lib/types";
 import { Onboard, VaultPanel, type VaultView } from "@/components/vault-panel";
 import { savedVault, saveVault, signPlan, type SavedVault } from "@/lib/device";
+import { savedOwner, signPlanWithPasskey } from "@/lib/passkey";
 import { marketAnnouncements, marketLine } from "@/lib/voice/clock";
 
 type Msg = { id: number; who: AgentName | "you"; text: string; link?: { href: string; label: string } };
@@ -110,12 +111,17 @@ export function ListenScreen() {
         add("you", `Approved (${how})`);
         setMode("thinking");
         try {
-          const memo = { ...p.exec.memo, approval: how };
-          const userSig = await signPlan(p.exec.vault, p.exec.plan, memo);
+          const owner = savedOwner();
+          const usePasskey = Boolean(p.needsPasskey && owner);
+          const approval = usePasskey ? "passkey (Base Account)" : how;
+          const memo = { ...p.exec.memo, approval };
+          const userSig = usePasskey
+            ? await signPlanWithPasskey(owner!, p.exec.vault, p.exec.plan, memo)
+            : await signPlan(p.exec.vault, p.exec.plan, memo);
           const r = (await fetch("/api/execute", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ ticket: p.exec.ticket, approval: how, userSig }),
+            body: JSON.stringify({ ticket: p.exec.ticket, approval, userSig }),
           }).then((x) => x.json())) as ExecuteResponse;
           if (!r.ok) {
             await say("selene", r.error ?? "That didn't go through. Nothing moved.");

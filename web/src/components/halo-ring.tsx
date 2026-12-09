@@ -82,8 +82,8 @@ export function HaloRing({
     <svg viewBox="0 0 200 200" width={size} height={size} aria-hidden className="max-w-full">
       {Array.from({ length: N }, (_, i) => {
         const a = (i / N) * Math.PI * 2 - Math.PI / 2;
-        const x = c + r * Math.cos(a);
-        const y = c + r * Math.sin(a);
+        const x = Math.round((c + r * Math.cos(a)) * 100) / 100; // fixed precision: same on server and browser
+        const y = Math.round((c + r * Math.sin(a)) * 100) / 100;
         return (
           <g key={i} transform={`rotate(${(i / N) * 360} ${x} ${y})`}>
             <rect

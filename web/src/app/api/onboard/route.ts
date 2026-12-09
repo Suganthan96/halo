@@ -1,10 +1,15 @@
 import { isAddress, type Address } from "viem";
 import { builderSuffix, calliopeWallet, client, dep, explorerAddress } from "@/lib/chain";
 import { haloFactoryAbi, haloNamesAbi } from "@/lib/abi";
+import { verifyPasskey, type PasskeyProof } from "@/lib/passkey-verify";
 
-/** Creates `label.halo.eth` + a vault for the user's device key. Calliope pays the gas. */
+/**
+ * Creates `label.halo.eth` + a vault. Owner: the user's Base Account passkey wallet (proved by a
+ * verified SIWE sign-in), or the device key when they skip it. The device key approves small trades;
+ * anything over the user's passkey limit needs the owner. Calliope pays the gas.
+ */
 export async function POST(req: Request) {
-  const body = (await req.json().catch(() => ({}))) as { label?: string; approvalKey?: string; owner?: string };
+  const body = (await req.json().catch(() => ({}))) as { label?: string; approvalKey?: string; passkey?: PasskeyProof };
   const label = (body.label ?? "").toLowerCase().trim();
   if (!/^[a-z0-9-]{3,20}$/.test(label)) {
     return Response.json({ ok: false, error: "Use 3–20 letters, numbers or dashes." }, { status: 400 });
@@ -13,7 +18,12 @@ export async function POST(req: Request) {
     return Response.json({ ok: false, error: "Missing device key." }, { status: 400 });
   }
   const approvalKey = body.approvalKey as Address;
-  const owner = (body.owner && isAddress(body.owner) ? body.owner : approvalKey) as Address;
+  let owner = approvalKey;
+  if (body.passkey) {
+    const ok = await verifyPasskey(body.passkey, req.headers.get("host") ?? undefined).catch(() => false);
+    if (!ok) return Response.json({ ok: false, error: "Passkey sign-in didn't verify. Try again." }, { status: 401 });
+    owner = body.passkey.address;
+  }
 
   const existing = await client.readContract({ address: dep.factory, abi: haloFactoryAbi, functionName: "vaultOfOwner", args: [owner] });
   if (existing !== "0x0000000000000000000000000000000000000000") {

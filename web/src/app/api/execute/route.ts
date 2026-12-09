@@ -1,4 +1,4 @@
-import { decodeEventLog, recoverTypedDataAddress, type Address, type Hex } from "viem";
+import { decodeEventLog, isErc6492Signature, parseErc6492Signature, recoverTypedDataAddress, type Address, type Hex } from "viem";
 import { openTicket } from "@/lib/agents/agents";
 import { runChecks } from "@/lib/agents/checks";
 import { builderSuffix, calliopeWallet, client, dep, explorer, seleneWallet } from "@/lib/chain";
@@ -27,10 +27,26 @@ export async function POST(req: Request) {
 
   // 1. Who approved? Must be the user's approval key or owner (the vault re-checks this on-chain).
   const state = await readVault(vault);
-  const signer = await recoverTypedDataAddress({ ...typed, signature: body.userSig });
-  const isOwner = signer.toLowerCase() === state.owner.toLowerCase();
-  const isKey = signer.toLowerCase() === state.approvalKey.toLowerCase();
+  // Device key: a plain ECDSA signature. Passkey owner (Base Account smart wallet): ERC-1271, or
+  // ERC-6492-wrapped while the account isn't deployed yet; verifyTypedData handles both.
+  let userSig = body.userSig;
+  const signer = await recoverTypedDataAddress({ ...typed, signature: userSig }).catch(() => undefined);
+  const isKey = signer?.toLowerCase() === state.approvalKey.toLowerCase();
+  const isOwner =
+    signer?.toLowerCase() === state.owner.toLowerCase() ||
+    (!isKey && (await client.verifyTypedData({ ...typed, address: state.owner, signature: userSig }).catch(() => false)));
   if (!isOwner && !isKey) return fail("That approval wasn't signed by your device or wallet.");
+  if (isOwner && isErc6492Signature(userSig)) {
+    // First passkey approval: deploy the owner's Base Account with its own factory call (anyone may),
+    // then the vault checks the inner signature with ERC-1271.
+    const { address: factory, data, signature } = parseErc6492Signature(userSig);
+    const code = await client.getCode({ address: state.owner });
+    if ((!code || code === "0x") && factory && data) {
+      const hash = await calliopeWallet().sendTransaction({ to: factory, data });
+      await client.waitForTransactionReceipt({ hash });
+    }
+    userSig = signature;
+  }
   if (t.needsPasskey && !isOwner) return fail("This one is over your limit: approve it with your passkey wallet.");
   if (BigInt(t.plan.nonce) !== state.nonce) return fail("Something else ran first. Ask again for a fresh plan.");
 
@@ -47,7 +63,7 @@ export async function POST(req: Request) {
   // 3. Selene signs the same EIP-712 plan; Calliope sends it.
   const seleneSig = await seleneWallet().signTypedData(typed);
   const calliope = calliopeWallet();
-  const args = [toContractPlan(t.plan, memo), memo, seleneSig, body.userSig] as const;
+  const args = [toContractPlan(t.plan, memo), memo, seleneSig, userSig] as const;
   try {
     const { request } = await client.simulateContract({
       account: calliope.account,

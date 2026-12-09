@@ -1,0 +1,68 @@
+"use client";
+// Base Account: a passkey smart wallet (Face ID / Touch ID / security key). It is the vault's
+// owner; it signs in with SIWE and approves big trades with EIP-712. No seed phrase, no extension.
+import { createBaseAccountSDK } from "@base-org/account";
+import { numberToHex, type Address, type Hex } from "viem";
+import { CHAIN_ID, typedPlan, type ExecPlan, type Memo } from "./plan-typed";
+
+const OWNER = "halo.owner";
+let sdk: ReturnType<typeof createBaseAccountSDK> | undefined;
+
+function provider() {
+  sdk ??= createBaseAccountSDK({
+    appName: "HALO",
+    appLogoUrl: `${location.origin}/icon-512.png`,
+    appChainIds: [CHAIN_ID],
+  });
+  return sdk.getProvider();
+}
+
+export const savedOwner = () => localStorage.getItem(OWNER) as Address | null;
+export const forgetOwner = () => localStorage.removeItem(OWNER);
+
+/** Fetch the nonce before the tap, so the passkey popup opens straight from the click. */
+export const prefetchNonce = () => fetch("/api/auth/nonce", { cache: "no-store" }).then((r) => r.json() as Promise<{ nonce: string }>);
+
+export type PasskeyProof = { address: Address; message: string; signature: Hex };
+
+export async function signInWithPasskey(nonce: string): Promise<PasskeyProof> {
+  const p = provider();
+  const res = (await p.request({
+    method: "wallet_connect",
+    params: [{ version: "1", capabilities: { signInWithEthereum: { nonce, chainId: numberToHex(CHAIN_ID) } } }],
+  })) as { accounts: { address: Address; capabilities?: { signInWithEthereum?: { message: string; signature: Hex } } }[] };
+  const acct = res.accounts[0];
+  const siwe = acct.capabilities?.signInWithEthereum;
+  if (!siwe || !("message" in siwe)) throw new Error("Passkey sign-in was cancelled.");
+  const ok = await fetch("/api/auth/verify", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ address: acct.address, ...siwe }),
+  }).then((r) => r.json());
+  if (!ok.ok) throw new Error("Couldn't verify the passkey sign-in.");
+  localStorage.setItem(OWNER, acct.address);
+  return { address: acct.address, ...siwe };
+}
+
+/** Approve a plan with the passkey (EIP-712 → the vault checks it with ERC-1271). */
+export async function signPlanWithPasskey(owner: Address, vault: Address, plan: ExecPlan, memo: Memo): Promise<Hex> {
+  const p = provider();
+  await p.request({ method: "wallet_switchEthereumChain", params: [{ chainId: numberToHex(CHAIN_ID) }] }).catch(() => {});
+  const typed = typedPlan(vault, plan, memo);
+  const json = JSON.stringify(
+    {
+      ...typed,
+      types: {
+        EIP712Domain: [
+          { name: "name", type: "string" },
+          { name: "version", type: "string" },
+          { name: "chainId", type: "uint256" },
+          { name: "verifyingContract", type: "address" },
+        ],
+        ...typed.types,
+      },
+    },
+    (_, v) => (typeof v === "bigint" ? v.toString() : v),
+  );
+  return (await p.request({ method: "eth_signTypedData_v4", params: [owner, json] })) as Hex;
+}
