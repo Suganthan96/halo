@@ -125,7 +125,7 @@ export function VaultPanel({ saved, view, onReset }: { saved: SavedVault; view: 
             {saved.name}
           </Link>
           <a href={basenameUrl(toBasename(saved.name))} target="_blank" rel="noreferrer" className="hover:text-blue" title="Public Basename on Base Sepolia">
-            {toBasename(saved.name).replace(/\.halo\.basetest\.eth$/, "")}.halo.basetest.eth ↗
+            {toBasename(saved.name)} ↗
           </a>
           <a href={`https://sepolia.basescan.org/address/${saved.address}`} target="_blank" rel="noreferrer" className="hover:text-blue">
             vault ↗

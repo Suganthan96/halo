@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { isAddress, type Address } from "viem";
-import { BASENAME_ROOT, upsertBasename } from "@/lib/basenames";
+import { registerVaultBasename } from "@/lib/basenames";
 import { builderSuffix, calliopeWallet, client, dep, explorerAddress } from "@/lib/chain";
 import { haloFactoryAbi, haloNamesAbi } from "@/lib/abi";
 import { verifyPasskey, type PasskeyProof } from "@/lib/passkey-verify";
@@ -46,14 +46,8 @@ export async function POST(req: Request) {
     });
     const hash = await w.writeContract({ ...request, dataSuffix: builderSuffix() });
     await client.waitForTransactionReceipt({ hash });
-    // Public face on Basenames (Base Sepolia): label.halo.basetest.eth → the vault. After the response.
-    after(() =>
-      upsertBasename(`${label}.${BASENAME_ROOT}`, result, {
-        description: `HALO vault ${label}.halo.eth`,
-        "halo.name": `${label}.halo.eth`,
-        "halo.vault": result,
-      }).catch((e) => console.error("basename", (e as Error).message)),
-    );
+    // Public face on Basenames (Base Sepolia): label.basetest.eth → the vault. After the response.
+    after(() => registerVaultBasename(label, result).catch((e) => console.error("basename", (e as Error).message)));
     return Response.json({ ok: true, vault: result, name: `${label}.halo.eth`, txHash: hash, explorer: explorerAddress(result) });
   } catch (e) {
     return Response.json({ ok: false, error: (e as { shortMessage?: string }).shortMessage ?? "Could not create vault." }, { status: 500 });

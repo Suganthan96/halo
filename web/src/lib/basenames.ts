@@ -5,6 +5,7 @@ import { encodeFunctionData, labelhash, namehash, parseAbi, type Address } from 
 import { builderSuffix, calliopeWallet, client } from "./chain";
 
 export const BASENAME_ROOT = "halo.basetest.eth";
+const CONTROLLER = "0x49ae3cc2e3aa768b1e5654f5d3c6002144a59581" as const;
 export const BASENAMES = {
   registry: "0x1493b2567056c2181630115660963E13A8E32735",
   resolver: "0x6533C94869D28fAA8dF77cc63f9e2b2D6Cf77eBA",
@@ -14,6 +15,11 @@ export const BASENAMES = {
 const registryAbi = parseAbi([
   "function owner(bytes32 node) view returns (address)",
   "function setSubnodeRecord(bytes32 node, bytes32 label, address owner, address resolver, uint64 ttl)",
+]);
+const controllerAbi = parseAbi([
+  "function available(string) view returns (bool)",
+  "function registerPrice(string,uint256) view returns (uint256)",
+  "function register((string name,address owner,uint256 duration,address resolver,bytes[] data,bool reverseRecord)) payable",
 ]);
 const resolverAbi = parseAbi([
   "function setAddr(bytes32 node, address a)",
@@ -74,4 +80,36 @@ export async function basenameAddr(name: string) {
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Register `label.basetest.eth` (a top-level Basename, so base.org shows a profile page) owned by Calliope,
+ * pointing at the vault. Paid by Calliope in Base Sepolia ETH. Skips if someone else already holds it.
+ */
+export async function registerVaultBasename(label: string, vault: Address) {
+  const w = calliopeWallet();
+  const name = `${label}.basetest.eth`;
+  const node = namehash(name);
+  const owner = await client.readContract({ address: BASENAMES.registry, abi: registryAbi, functionName: "owner", args: [node] });
+  if (owner.toLowerCase() !== w.account.address.toLowerCase()) {
+    const free = await client.readContract({ address: CONTROLLER, abi: controllerAbi, functionName: "available", args: [label] });
+    if (!free) return { name, skipped: "taken" as const };
+    const year = 31_536_000n;
+    const price = await client.readContract({ address: CONTROLLER, abi: controllerAbi, functionName: "registerPrice", args: [label, year] });
+    const h = await w.writeContract({
+      address: CONTROLLER,
+      abi: controllerAbi,
+      functionName: "register",
+      args: [{ name: label, owner: w.account.address, duration: year, resolver: BASENAMES.resolver, data: [], reverseRecord: false }],
+      value: (price * 105n) / 100n,
+      dataSuffix: builderSuffix(),
+    });
+    await client.waitForTransactionReceipt({ hash: h });
+  }
+  return upsertBasename(name, vault, {
+    description: `HALO vault ${label}.halo.eth (Calliope proposes, Selene checks)`,
+    "halo.name": `${label}.halo.eth`,
+    "halo.vault": vault,
+    url: "https://github.com/Suganthan96/halo",
+  });
 }

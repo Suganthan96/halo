@@ -4,7 +4,7 @@ import Link from "next/link";
 import { zeroAddress, type Address } from "viem";
 import { DotText } from "@/components/dot-text";
 import { readName, nameHref } from "@/lib/names";
-import { basenameUrl } from "@/lib/names-href";
+import { basenameUrl, hasBaseProfile } from "@/lib/names-href";
 import { dep } from "@/lib/chain";
 
 const scan = "https://sepolia.basescan.org";
@@ -67,9 +67,13 @@ async function NameCard({ params }: { params: Promise<{ name: string }> }) {
   rows.push([
     "Basename",
     v.basename ? (
-      <a key="b" className="text-blue underline" href={basenameUrl(v.basename.name)} target="_blank" rel="noreferrer">
-        {v.basename.name} ↗
-      </a>
+      hasBaseProfile(v.basename.name) ? (
+        <a key="b" className="text-blue underline" href={basenameUrl(v.basename.name)} target="_blank" rel="noreferrer">
+          {v.basename.name} ↗
+        </a>
+      ) : (
+        <span key="b">{v.basename.name} (sub-name on Base Sepolia)</span>
+      )
     ) : (
       "not mirrored to Basenames"
     ),
