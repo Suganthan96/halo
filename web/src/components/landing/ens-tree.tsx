@@ -1,6 +1,8 @@
 import { connection } from "next/server";
 import { readDecisions } from "@/lib/decisions";
+import Link from "next/link";
 import { Reveal } from "./reveal";
+import { nameHref } from "@/lib/names-href";
 
 // The demo vault from the live run on Base Sepolia (demo7612.halo.eth).
 const DEMO_VAULT = "0x9706B4aDDb05867E9ecC499dAd909C8B8D117562";
@@ -22,14 +24,14 @@ export async function EnsTree() {
     <div className="mx-auto max-w-3xl font-mono text-sm">
       <Reveal>
         <div className="inline-block rounded-2xl bg-blue px-4 py-3 text-white">
-          {d.name} <span className="opacity-70">· {d.headline}</span>
+          <Link href={nameHref(d.name)} className="underline">{d.name}</Link> <span className="opacity-70">· {d.headline}</span>
         </div>
       </Reveal>
       <div className="ml-6 border-l-2 border-blue pl-6 pt-2">
         {nodes.map((n, i) => (
           <Reveal key={n.name} delay={150 * (i + 1)}>
             <div className="relative mt-4 rounded-2xl border border-gray-100 bg-white px-4 py-3 before:absolute before:-left-6 before:top-1/2 before:h-0.5 before:w-6 before:bg-blue">
-              <p className="break-all text-blue">{n.name}</p>
+              <Link href={nameHref(n.name)} className="block break-all text-blue underline">{n.name}</Link>
               <p className="mt-1 font-sans text-ink">{n.text}</p>
               {n.addr && <p className="mt-1 text-[11px] text-gray-500">addr {n.addr}</p>}
               {n.tx && (

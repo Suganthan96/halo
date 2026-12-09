@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { DotText } from "@/components/dot-text";
+import Link from "next/link";
 import { savedVault } from "@/lib/device";
+import { nameHref } from "@/lib/names-href";
 
 type D = {
   id: number;
@@ -45,7 +47,7 @@ export function DecisionLog() {
         {items?.map((d) => (
           <li key={d.id} className="rounded-3xl border border-gray-100 bg-white p-4">
             <div className="flex items-center justify-between font-mono text-xs text-gray-500">
-              <span className="text-blue">{d.name}</span>
+              <Link className="text-blue underline" href={nameHref(d.name)}>{d.name}</Link>
               <span>{d.time ? new Date(d.time * 1000).toLocaleString() : ""}</span>
             </div>
             <div className="mt-2">
@@ -71,7 +73,9 @@ export function DecisionLog() {
 function Row({ who, text, href }: { who: string; text: string; href?: string }) {
   return (
     <div className="rounded-2xl bg-blue-50 px-3 py-2">
-      <dt className="font-mono text-[11px] text-gray-500">{who}</dt>
+      <dt className="font-mono text-[11px] text-gray-500">
+        <Link className="hover:text-blue hover:underline" href={nameHref(who)}>{who}</Link>
+      </dt>
       <dd className="text-ink">
         {text}
         {href && (

@@ -1,5 +1,6 @@
 "use client";
 
+import { nameHref } from "@/lib/names-href";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type RingMode } from "@/components/halo-ring";
 import { AgentOrbs } from "@/components/agent-orbs";
@@ -129,7 +130,7 @@ export function ListenScreen() {
           } else {
             await say("calliope", r.say?.calliope ?? "Done.");
             if (r.decision && r.explorer) {
-              add("selene", `Recorded on chain as ${r.decision.name}`, { href: r.explorer, label: "view transaction ↗" });
+              add("selene", `Recorded on chain as ${r.decision.name}`, { href: nameHref(r.decision.name), label: "view record ↗" });
               rec.current?.pause();
               setMode("selene");
               await speak("selene", r.say?.selene ?? "Recorded on chain.");

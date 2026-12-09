@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { nameHref } from "@/lib/names-href";
+
 import { useEffect, useState } from "react";
 import { DotText } from "@/components/dot-text";
 import { deviceAccount, saveVault, type SavedVault } from "@/lib/device";
@@ -117,9 +120,14 @@ export function VaultPanel({ saved, view, onReset }: { saved: SavedVault; view: 
   return (
     <section className="rounded-3xl border border-gray-100 bg-white p-5">
       <div className="flex items-center justify-between font-mono text-xs text-gray-500">
-        <a href={`https://sepolia.basescan.org/address/${saved.address}`} target="_blank" rel="noreferrer" className="hover:text-blue">
-          {saved.name} ↗
-        </a>
+        <span className="flex items-center gap-2">
+          <Link href={nameHref(saved.name)} className="text-blue underline">
+            {saved.name}
+          </Link>
+          <a href={`https://sepolia.basescan.org/address/${saved.address}`} target="_blank" rel="noreferrer" className="hover:text-blue">
+            vault ↗
+          </a>
+        </span>
         <span>{view ? `${view.decisions} decisions on chain` : "loading…"}</span>
       </div>
       {view && (
