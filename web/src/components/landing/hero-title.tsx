@@ -62,7 +62,7 @@ export function HeroTitle() {
   }, []);
 
   return (
-    <div ref={ref} className="hero-title w-[min(80vw,500px)] cursor-crosshair py-3">
+    <div ref={ref} className="hero-title w-[min(80vw,460px,52vh)] cursor-crosshair py-2">
       <DotText text="HALO" dot={24} gap={5} sub={3} color="#ffffff" animate />
     </div>
   );

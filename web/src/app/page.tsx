@@ -42,8 +42,8 @@ export default function Home() {
   return (
     <main className="w-full">
       {/* ── Hero ─────────────────────────────────────────── */}
-      <section className="relative flex min-h-[max(100svh,720px)] flex-col overflow-hidden bg-blue text-white">
-        <nav className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 lg:px-8">
+      <section className="relative flex h-[100svh] min-h-[620px] flex-col overflow-hidden bg-blue text-white">
+        <nav className="relative z-10 mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between px-5 py-4 lg:px-8">
           <Link href="/" className="flex items-center gap-2 font-mono text-lg tracking-tight">
             <span className="inline-block h-4 w-4 rounded-full border-[3px] border-white transition-transform duration-500 hover:rotate-180" />
             <span>
@@ -59,24 +59,24 @@ export default function Home() {
           </div>
         </nav>
 
-        <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center px-5 pt-4 text-center lg:pt-8">
-          <span className="mb-6 rounded-full border border-white/40 px-3 py-1 font-mono text-[11px] uppercase tracking-widest text-white/80">
+        <div className="relative z-10 mx-auto flex w-full max-w-4xl shrink-0 flex-col items-center px-5 pt-1 text-center lg:pt-3">
+          <span className="mb-4 rounded-full border border-white/40 px-3 py-1 font-mono text-[11px] uppercase tracking-widest text-white/80">
             Base · Stocks Maxxing Season · Agentic Stock Finance
           </span>
           <HeroTitle />
-          <div className="mt-2 h-px w-[min(80vw,500px)] bg-white/80" />
+          <div className="mt-2 h-px w-[min(80vw,460px,52vh)] bg-white/80" />
           <h1 className="mt-6 font-sticker text-3xl font-bold tracking-tight sm:text-5xl">Trade stocks with your voice.</h1>
           <p className="mt-4 max-w-2xl text-balance text-base text-white/80 sm:text-lg">
             Say what you want. One AI agent proposes, a second one checks it against your rules, and nothing moves until you
             approve. Real tokenized stocks on Base.
           </p>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Pill href="/app" solid>Talk to Calliope</Pill>
             <Pill href="#how">See a decision</Pill>
           </div>
         </div>
         {/* Voice → chart band: you speak, a stock moves (real NVDA NAV history) */}
-        <div className="relative mt-auto h-[clamp(200px,37vh,400px)] w-full pt-6">
+        <div className="relative mt-4 min-h-[150px] w-full flex-1 pb-3 [max-height:400px] self-end">
           <Suspense fallback={<VoiceChart points={[]} />}>
             <HeroChart />
           </Suspense>
