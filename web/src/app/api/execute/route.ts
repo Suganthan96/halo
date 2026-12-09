@@ -1,10 +1,11 @@
 import { decodeEventLog, recoverTypedDataAddress, type Address, type Hex } from "viem";
 import { openTicket } from "@/lib/agents/agents";
 import { runChecks } from "@/lib/agents/checks";
-import { calliopeWallet, client, dep, explorer, seleneWallet } from "@/lib/chain";
+import { builderSuffix, calliopeWallet, client, dep, explorer, seleneWallet } from "@/lib/chain";
 import { haloNamesAbi, haloVaultAbi } from "@/lib/abi";
 import { toContractPlan, typedPlan, type Memo } from "@/lib/plan-typed";
 import { readVault } from "@/lib/vault";
+import { corporateActionHold } from "@/lib/stocks";
 import type { ExecuteResponse } from "@/lib/types";
 
 const KINDS = ["", "BUY", "SELL", "BORROW", "REPAY", "PROTECT"] as const;
@@ -37,7 +38,8 @@ export async function POST(req: Request) {
   const kind = KINDS[t.plan.kind] as (typeof KINDS)[number];
   if (kind && kind !== "PROTECT") {
     const h = state.holdings.find((x) => x.token.toLowerCase() === t.plan.stock.toLowerCase());
-    const recheck = runChecks(state, { action: kind, ticker: h?.ticker, amount_usd: 0 });
+    const hold = h ? await corporateActionHold(`${h.ticker}c`).catch(() => undefined) : undefined;
+    const recheck = runChecks(state, { action: kind, ticker: h?.ticker, amount_usd: 0 }, { hold: hold?.description.toLowerCase() });
     const blockers = recheck?.blockers ?? [];
     if (blockers.length) return fail(`Selene stopped it: ${blockers[0]}`);
   }
@@ -54,7 +56,7 @@ export async function POST(req: Request) {
       functionName: "execute",
       args,
     });
-    const hash = await calliope.writeContract(request);
+    const hash = await calliope.writeContract({ ...request, dataSuffix: builderSuffix() });
     const receipt = await client.waitForTransactionReceipt({ hash });
     if (receipt.status !== "success") return fail("The transaction reverted.");
 
@@ -72,6 +74,7 @@ export async function POST(req: Request) {
       abi: haloVaultAbi,
       functionName: "attachTxHash",
       args: [BigInt(id), hash],
+      dataSuffix: builderSuffix(),
     });
     await client.waitForTransactionReceipt({ hash: attach });
 

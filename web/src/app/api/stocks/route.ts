@@ -1,4 +1,4 @@
-import { getStocks } from "@/lib/stocks";
+import { DISCLAIMER, getStocks } from "@/lib/stocks";
 import { marketStatus } from "@/lib/market";
 
 export async function GET(req: Request) {
@@ -9,6 +9,7 @@ export async function GET(req: Request) {
     market: marketStatus(),
     count: stocks.length,
     tradable: stocks.filter((s) => s.tradable).length,
+    disclaimer: DISCLAIMER,
     stocks: all ? stocks : stocks.filter((s) => s.tradable),
   });
 }

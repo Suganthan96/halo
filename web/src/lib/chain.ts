@@ -2,6 +2,7 @@
 import { createPublicClient, createWalletClient, http, type Address, type Hex } from "viem";
 import { baseSepolia } from "viem/chains";
 import { privateKeyToAccount } from "viem/accounts";
+import { Attribution } from "ox/erc8021";
 import deployments from "./deployments.json";
 
 export const dep = deployments as unknown as {
@@ -47,3 +48,12 @@ export const explorerAddress = (a: string) => `https://sepolia.basescan.org/addr
 
 export const KIND = { BUY: 1, SELL: 2, BORROW: 3, REPAY: 4, PROTECT: 5 } as const;
 export type KindName = keyof typeof KIND;
+
+/**
+ * ERC-8021 Builder Code suffix (Base docs: assign-user-attributes → Builder Codes). Register a code at
+ * dashboard.base.org and set BUILDER_CODE; every transaction Calliope sends is then attributed to HALO.
+ */
+export const builderSuffix = (): Hex | undefined => {
+  const code = process.env.BUILDER_CODE?.trim();
+  return code ? Attribution.toDataSuffix({ codes: [code] }) : undefined;
+};

@@ -4,6 +4,7 @@ import type { VaultState } from "../vault";
 import { LOAN_TICKERS } from "../chain";
 import { marketStatus } from "../market";
 import { chatJson } from "./llm";
+import { corporateActionHold } from "../stocks";
 import { runChecks, type CheckResult, type Intent } from "./checks";
 import type { ExecPlan } from "../plan-typed";
 
@@ -92,7 +93,13 @@ export async function debate(text: string, state: VaultState, history: HistoryTu
     return { calliope: calliopeSay, selene: s.data.say, models: { calliope: c.model, selene: s.model } };
   }
 
-  const check = runChecks(state, { action: p.action, ticker: p.ticker, amount_usd: Number(p.amount_usd) || 0 });
+  const sym = `${String(p.ticker ?? "").toUpperCase().replace(/C$/, "")}c`;
+  const hold = await corporateActionHold(sym).catch(() => undefined);
+  const check = runChecks(
+    state,
+    { action: p.action, ticker: p.ticker, amount_usd: Number(p.amount_usd) || 0 },
+    { hold: hold?.description.toLowerCase() },
+  );
   if (!check) return { calliope: calliopeSay, selene: "Nothing to check.", models: { calliope: c.model } };
 
   const codeVerdict: Verdict = check.blockers.length
@@ -153,7 +160,7 @@ function rescale(check: CheckResult, amountUsd: number) {
   check.plan.amount = scale(check.plan.amount);
   check.plan.minOut = scale(check.plan.minOut);
   check.usd = amountUsd;
-  check.headline = check.headline.replace(/\$\d+/, `$${amountUsd.toFixed(0)}`);
+  check.headline = check.headline.replace(/\$[\d.]+/, `$${amountUsd < 10 ? amountUsd.toFixed(2) : amountUsd.toFixed(0)}`);
 }
 
 // ---------------------------------------------------------------- tickets

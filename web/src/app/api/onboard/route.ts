@@ -1,5 +1,5 @@
 import { isAddress, type Address } from "viem";
-import { calliopeWallet, client, dep, explorerAddress } from "@/lib/chain";
+import { builderSuffix, calliopeWallet, client, dep, explorerAddress } from "@/lib/chain";
 import { haloFactoryAbi, haloNamesAbi } from "@/lib/abi";
 
 /** Creates `label.halo.eth` + a vault for the user's device key. Calliope pays the gas. */
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
       functionName: "createVaultFor",
       args: [owner, label, approvalKey],
     });
-    const hash = await w.writeContract(request);
+    const hash = await w.writeContract({ ...request, dataSuffix: builderSuffix() });
     await client.waitForTransactionReceipt({ hash });
     return Response.json({ ok: true, vault: result, name: `${label}.halo.eth`, txHash: hash, explorer: explorerAddress(result) });
   } catch (e) {

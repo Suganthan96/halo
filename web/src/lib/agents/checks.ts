@@ -45,7 +45,7 @@ export function findHolding(state: VaultState, ticker?: string): Holding | undef
   return state.holdings.find((h) => h.ticker === t);
 }
 
-export function runChecks(state: VaultState, intent: Intent): CheckResult | null {
+export function runChecks(state: VaultState, intent: Intent, extra: { hold?: string } = {}): CheckResult | null {
   if (intent.action === "NONE") return null;
   const kind = intent.action;
   let h = findHolding(state, intent.ticker);
@@ -89,6 +89,16 @@ export function runChecks(state: VaultState, intent: Intent): CheckResult | null
       : `${h.ticker} price is stale (${ago(h.updatedAt)}).`,
   );
 
+  if (extra.hold) {
+    // A freeze shows up as a stale price (blocked above); an announcement alone is information.
+    checks.push({
+      id: "corpaction",
+      label: "Corporate action",
+      ok: true,
+      detail: `${h.ticker} has a ${extra.hold} announced. When it applies, the share multiplier changes; no cash moves.`,
+    });
+  }
+
   let allowed = 0;
   let amount = 0;
   let plan: PlanDraft | undefined;
@@ -99,9 +109,9 @@ export function runChecks(state: VaultState, intent: Intent): CheckResult | null
     const room = Math.max(0, (r.maxPositionPct / 100) * state.total - h.value);
     allowed = Math.min(r.maxTradeUsd, state.dailyLeft, state.usdc, room);
     amount = Math.min(requested || allowed, allowed);
-    add("cash", "Enough cash", state.usdc >= 1, `You have ${usd(state.usdc)} USDC.`);
-    add("position", "Position limit", room >= 1, `${h.ticker} can grow by ${usd(room)} before ${r.maxPositionPct}% of your portfolio.`);
-    add("daily", "Daily limit", state.dailyLeft >= 1, `${usd(state.dailyLeft)} left today of ${usd(r.maxDailyUsd)}.`);
+    add("cash", "Enough cash", state.usdc >= 0.01, `You have ${usd(state.usdc)} USDC.`);
+    add("position", "Position limit", room >= 0.01, `${h.ticker} can grow by ${usd(room)} before ${r.maxPositionPct}% of your portfolio.`);
+    add("daily", "Daily limit", state.dailyLeft >= 0.01, `${usd(state.dailyLeft)} left today of ${usd(r.maxDailyUsd)}.`);
     const out = amount / (h.price * ASK);
     plan = { kind: KIND.BUY, stock: h.token, amount: cents(amount).toString(), minOut: units(out * 0.99).toString(), collateral: "0" };
     facts.push({ label: `${h.ticker} weight`, value: `${pct(weight(h.value))} → ${pct(weight(h.value + amount))}` });
@@ -122,9 +132,9 @@ export function runChecks(state: VaultState, intent: Intent): CheckResult | null
     allowed = Math.min(byLtv, r.maxTradeUsd, state.dailyLeft, h.loanLiquidity);
     amount = Math.min(requested || allowed, allowed);
     add("collateral", "Collateral", collValueAfter > 0, `${usd(collValueAfter)} of ${h.ticker} as collateral.`);
-    add("ltv", "Loan limit", byLtv >= 1, `Up to ${usd(byLtv)} keeps the loan under your ${r.maxLtvPct}% limit.`);
+    add("ltv", "Loan limit", byLtv >= 0.01, `Up to ${usd(byLtv)} keeps the loan under your ${r.maxLtvPct}% limit.`);
     add("liquidity", "Pool liquidity", h.loanLiquidity >= amount && h.loanLiquidity > 0, `Morpho market has ${usd(h.loanLiquidity)} to lend.`);
-    add("daily", "Daily limit", state.dailyLeft >= 1, `${usd(state.dailyLeft)} left today.`);
+    add("daily", "Daily limit", state.dailyLeft >= 0.01, `${usd(state.dailyLeft)} left today.`);
     const ltvAfter = collValueAfter > 0 ? (h.debt + amount) / collValueAfter : 0;
     plan = { kind: KIND.BORROW, stock: h.token, amount: cents(amount).toString(), minOut: "0", collateral: units(h.units).toString() };
     facts.push({ label: "Loan level", value: `${pct(h.ltv === Infinity ? 0 : h.ltv)} → ${pct(ltvAfter)}` });
@@ -169,14 +179,15 @@ export function runChecks(state: VaultState, intent: Intent): CheckResult | null
   }
 
   const needsPasskey = kind !== "REPAY" && amount > r.passkeyAboveUsd;
+  const money = (x: number) => (x < 10 ? x.toFixed(2) : x.toFixed(0));
   const head =
     kind === "SELL" || kind === "PROTECT"
-      ? `${kind} $${amount.toFixed(0)} ${h.ticker}c`
+      ? `${kind} $${money(amount)} ${h.ticker}c`
       : kind === "BORROW"
-        ? `BORROW $${amount.toFixed(0)}`
+        ? `BORROW $${money(amount)}`
         : kind === "REPAY"
-          ? `REPAY $${amount.toFixed(0)}`
-          : `BUY $${amount.toFixed(0)} ${h.ticker}c`;
+          ? `REPAY $${money(amount)}`
+          : `BUY $${money(amount)} ${h.ticker}c`;
 
   return {
     kind,
