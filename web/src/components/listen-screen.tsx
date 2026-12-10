@@ -29,6 +29,8 @@ export function ListenScreen() {
   const [mode, setMode] = useState<RingMode>("off");
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [interim, setInterim] = useState("");
+  const [heard, setHeard] = useState(""); // last thing heard without the wake word
+  const [armed, setArmed] = useState(false);
   const [pending, setPending] = useState<Pending | null>(null);
   const [ownerPending, setOwnerPending] = useState<OwnerActionView | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -260,7 +262,11 @@ export function ListenScreen() {
       // Voice ID: once you've enrolled, other voices can't give orders or approve.
       if (by === "voice" && voiceIdAvailable() && savedVoiceprint()) {
         const v = verifier.current;
-        const score = v ? await v.check() : null;
+        setInterim("checking it's you…");
+        const score = v
+          ? await Promise.race([v.check(), new Promise<null>((r) => setTimeout(() => r(null), 6000))])
+          : null;
+        setInterim("");
         const approving = Boolean(pendingRef.current) && readDecision(text)?.kind === "approve";
         if (v && score !== null && score < MATCH) {
           add("you", `“${text}” (not your voice, ignored)`);
@@ -349,9 +355,19 @@ export function ListenScreen() {
 
     if (speechSupported()) {
       rec.current = new WakeRecognizer({
-        onWake: () => setMode("hearing"),
-        onInterim: (t) => setInterim(t),
-        onCommand: (t) => void handleCommand(t, "voice"),
+        onWake: () => {
+          setHeard("");
+          setMode("hearing");
+        },
+        onInterim: (t) => {
+          setHeard("");
+          setInterim(t);
+        },
+        onHeard: (t) => setHeard(t),
+        onCommand: (t) => {
+          setArmed(false);
+          void handleCommand(t, "voice");
+        },
         onPhrase: (t) => {
           if (pendingRef.current) void handleCommand(t, "voice");
         },
@@ -483,10 +499,30 @@ export function ListenScreen() {
         <p className="h-6 text-center text-gray-500">
           {interim
             ? `“${interim}”`
-            : started
-              ? 'Say "Hey Calliope…"'
-              : "Tap start, then talk to Calliope"}
+            : armed
+              ? "Listening… say your command"
+              : started
+                ? 'Say "Hey Calliope…" or tap Talk'
+                : "Tap start, then talk to Calliope"}
         </p>
+        {started && !interim && heard && (
+          <p className="max-w-md truncate text-center font-mono text-xs text-gray-400">heard: “{heard}”</p>
+        )}
+        {started && (
+          <button
+            onClick={() => {
+              stopSpeaking();
+              rec.current?.arm(10000);
+              setArmed(true);
+              setHeard("");
+              setMode("hearing");
+              setTimeout(() => setArmed(false), 10000);
+            }}
+            className="h-10 rounded-full border border-blue px-6 font-mono text-sm text-blue hover:bg-blue-50"
+          >
+            {armed ? "Listening…" : "Talk"}
+          </button>
+        )}
         {!started && (
           <button
             onClick={start}

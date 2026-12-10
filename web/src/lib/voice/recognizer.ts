@@ -25,8 +25,9 @@ interface SR {
   onerror: ((e: { error: string }) => void) | null;
 }
 
+// "Hey Calliope", plus the ways speech recognition often mishears it.
 const WAKE =
-  /\b(?:hey|hi|hay|okay|ok)?[\s,]*(?:calliope|kalliope|caliope|kaliope|calliopy|callie ?ope|cali ?ope|collie ?ope)\b[\s,.!?]*/i;
+  /\b(?:(?:hey|hi|hay|hello|okay|ok|a)[\s,]+)?(?:calliope|kalliope|caliope|kaliope|calliopy|calli ?ope|callie ?(?:ope|up|op)|cali ?ope|collie ?(?:ope|up)|calypso|kelly ?(?:ope|up|op)|kali ?(?:ope|op)|cal ?e ?ope|caliop|calio|kaliyo?pe|kalyope)\b[\s,.!?]*/i;
 
 export function speechSupported() {
   if (typeof window === "undefined") return false;
@@ -41,6 +42,8 @@ export type RecognizerEvents = {
   onWake: () => void;
   /** Live words while you speak (after the wake word) */
   onInterim: (text: string) => void;
+  /** Anything heard before the wake word (shows the mic is working) */
+  onHeard?: (text: string) => void;
   /** Full command after the wake word */
   onCommand: (text: string) => void;
   /** Any final phrase while armed (used for "confirm 47" without the wake word) */
@@ -76,7 +79,8 @@ export class WakeRecognizer {
       return;
     }
     const sr = new Ctor();
-    sr.lang = "en-US";
+    // Use the device's English (e.g. en-IN, en-GB): it hears local accents better.
+    sr.lang = /^en(-|$)/i.test(navigator.language) ? navigator.language : "en-US";
     sr.continuous = true;
     sr.interimResults = true;
     sr.onresult = (e) => this.handle(e);
@@ -183,8 +187,9 @@ export class WakeRecognizer {
       if (this.awake) {
         if (res.isFinal) this.finish(text);
         else this.ev.onInterim(text);
-      } else if (res.isFinal) {
-        this.ev.onPhrase?.(text);
+      } else {
+        this.ev.onHeard?.(text);
+        if (res.isFinal) this.ev.onPhrase?.(text);
       }
     }
   }
