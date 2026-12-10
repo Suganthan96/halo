@@ -13,10 +13,17 @@ export class MicLevel {
   async start() {
     // Create the AudioContext inside the tap (before any await) so Safari/iOS don't start it suspended.
     this.ctx = new AudioContext();
-    this.stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-    });
-    if (this.ctx.state === "suspended") await this.ctx.resume().catch(() => {});
+    this.stream = await navigator.mediaDevices
+      .getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+      // Some headsets/drivers reject the processing constraints: fall back to the plain mic.
+      .catch(() => navigator.mediaDevices.getUserMedia({ audio: true }));
+    // resume() can stay pending until the next tap (autoplay policy): don't block on it.
+    if (this.ctx.state === "suspended") {
+      void this.ctx.resume().catch(() => {});
+      const ctx = this.ctx;
+      const kick = () => void ctx.resume().catch(() => {});
+      addEventListener("pointerdown", kick, { once: true });
+    }
     this.analyser = this.ctx.createAnalyser();
     this.analyser.fftSize = 256;
     this.source = this.ctx.createMediaStreamSource(this.stream);

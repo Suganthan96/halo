@@ -17,6 +17,8 @@ export default function manifest(): MetadataRoute.Manifest {
       { name: "Decisions", url: "/app/log", icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
     ],
     display: "standalone",
+    // Reopening the app (or a link into it) focuses the open window instead of starting a second one.
+    launch_handler: { client_mode: ["focus-existing", "auto"] },
     background_color: "#ffffff",
     theme_color: "#0000ff",
     orientation: "portrait",

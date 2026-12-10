@@ -27,6 +27,7 @@ let msgId = 0;
 
 export function ListenScreen() {
   const [started, setStarted] = useState(false);
+  const micChannel = useRef<BroadcastChannel | null>(null);
   const [mode, setMode] = useState<RingMode>("off");
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [interim, setInterim] = useState("");
@@ -356,6 +357,7 @@ export function ListenScreen() {
 
   const start = async () => {
     unlockSpeech(); // must run inside the tap, before any await (iOS)
+    micChannel.current?.postMessage("started"); // other HALO windows release the mic
     setError(null);
     setStarted(true);
     setMode("idle");
@@ -367,7 +369,14 @@ export function ListenScreen() {
     const oneMic = /Android/i.test(navigator.userAgent) && speechSupported();
     mic.current = oneMic ? null : new MicLevel();
     // The first time, the browser asks for the mic: wait for the answer instead of timing out after 4 s.
-    const micStart = mic.current?.start().then(() => true, () => false);
+    let micErr = "";
+    const micStart = mic.current?.start().then(
+      () => true,
+      (e: unknown) => {
+        micErr = (e as Error)?.name || String(e);
+        return false;
+      },
+    );
     const micOk = micStart
       ? (navigator.permissions?.query({ name: "microphone" as PermissionName }) ?? Promise.reject())
           .then((p) => p.state, () => "prompt")
@@ -426,7 +435,7 @@ export function ListenScreen() {
       setError(
         st === "denied"
           ? 'Microphone permission is blocked for this app. Allow it in the site settings, or type below.'
-          : "Voice ID couldn't open the mic (another app may be using it). Voice commands still work.",
+          : `Voice ID couldn't open the mic${micErr ? ` (${micErr})` : " (it didn't answer in time)"}. Voice commands still work.`,
       );
     }
     await say("calliope", "Hi, I'm Calliope. I find ideas and propose moves.");
@@ -479,6 +488,27 @@ export function ListenScreen() {
     const id = setInterval(() => void poll(), 45_000);
     return () => clearInterval(id);
   }, [started, say]);
+
+  // Only one HALO window may listen: when another window starts, this one lets go of the mic.
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    const ch = new BroadcastChannel("halo-mic");
+    ch.onmessage = (e) => {
+      if (e.data !== "started" || !rec.current) return;
+      rec.current.stop();
+      rec.current = null;
+      taps.current?.stop();
+      verifier.current?.stop();
+      verifier.current = null;
+      mic.current?.stop();
+      mic.current = null;
+      stopSpeaking();
+      setStarted(false);
+      setError("HALO is listening in another window, so this one stopped.");
+    };
+    micChannel.current = ch;
+    return () => ch.close();
+  }, []);
 
   useEffect(
     () => () => {
