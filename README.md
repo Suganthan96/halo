@@ -14,11 +14,11 @@
 
 HALO is a voice-first app (PWA) for a stock portfolio held in **your own onchain vault on Base**. You talk; two AI agents work for you:
 
-| | Agent | Role | Identity |
-|---|---|---|---|
-| 🟦 | **Calliope** | Listens and proposes: *"buy 50 cents of Nvidia"*, *"invest $1 in AI"*, *"borrow against my Apple"*. Sends the transaction. | [`calliope.basetest.eth`](https://www.base.org/name/calliope.basetest.eth) · ERC-8004 agent **#11165** |
-| ⬜ | **Selene** | The guardian. Checks every idea against **your** rules in code, cuts it or refuses it, and only signs what passes. | [`selene.basetest.eth`](https://www.base.org/name/selene.basetest.eth) · ERC-8004 agent **#11166** |
-| 👤 | **You** | Approve with a double-tap, by saying *"confirm 42"*, or with **Face ID** (passkey) for anything above your limit. | `you.basetest.eth` |
+| Agent | Role | Identity |
+|---|---|---|
+| **Calliope** | Listens and proposes: *"buy 50 cents of Nvidia"*, *"invest $1 in AI"*, *"borrow against my Apple"*. Sends the transaction. | [`calliope.basetest.eth`](https://www.base.org/name/calliope.basetest.eth) · ERC-8004 agent **#11165** |
+| **Selene** | The guardian. Checks every idea against **your** rules in code, cuts it or refuses it, and only signs what passes. | [`selene.basetest.eth`](https://www.base.org/name/selene.basetest.eth) · ERC-8004 agent **#11166** |
+| **You** | Approve with a double-tap, by saying *"confirm 42"*, or with **Face ID** (passkey) for anything above your limit. | `you.basetest.eth` |
 
 The vault only moves money with **three signatures**: Calliope, Selene and you. It checks your rules **again on chain**, where they live as text records on your Basename. Every decision, and every rejection, becomes its own public **Basename** you can open on base.org.
 
@@ -40,12 +40,12 @@ On top of that, trading apps are screens full of numbers. Most people want to *s
 
 **Two agents that check each other, rules the chain enforces, and a public record of every decision.**
 
-- 🗣️ **Voice in, one clear proposal out.** Calliope turns what you say into one concrete plan (BUY / SELL / BORROW / REPAY / PROTECT, or a basket).
-- 🛡️ **A second agent whose job is to say no.** Selene runs a checklist in code: price freshness, your per-trade, daily, position and loan limits, loan health, market hours and corporate actions. She **AGREEs**, **AMENDs** (only ever smaller) or **REJECTs**.
-- ✍️ **Three signatures.** Calliope sends, Selene signs (EIP-712), you approve with your device key or Face ID. No single party, human or AI, can move money alone.
-- ⛓️ **Rules enforced on chain.** Your limits are text records on *your* Basename (`halo.maxTradeUsd`, `halo.maxPositionPct`, `halo.maxLoanPct`, …). The vault parses them on **every** trade and reverts if a plan breaks them, whatever the AI said. Tightening applies at once; **loosening waits 24 hours**.
-- 🪪 **Every decision is a Basename.** `N-calliope.basetest.eth` holds what Calliope proposed, what Selene decided, how you approved, the result and the transaction hash. Rejections become `N-rejected.basetest.eth`. Only the vault (and the rejection log) can write them; no one can edit them.
-- 🏦 **Borrow without selling.** Borrow real USDC on **Morpho Blue** against your stocks. Selene watches the loan and, when you say *"protect my loan"*, sells just enough collateral to repay in one transaction.
+- **Voice in, one clear proposal out.** Calliope turns what you say into one concrete plan (BUY / SELL / BORROW / REPAY / PROTECT, or a basket).
+- **A second agent whose job is to say no.** Selene runs a checklist in code: price freshness, your per-trade, daily, position and loan limits, loan health, market hours and corporate actions. She **AGREEs**, **AMENDs** (only ever smaller) or **REJECTs**.
+- **Three signatures.** Calliope sends, Selene signs (EIP-712), you approve with your device key or Face ID. No single party, human or AI, can move money alone.
+- **Rules enforced on chain.** Your limits are text records on *your* Basename (`halo.maxTradeUsd`, `halo.maxPositionPct`, `halo.maxLoanPct`, …). The vault parses them on **every** trade and reverts if a plan breaks them, whatever the AI said. Tightening applies at once; **loosening waits 24 hours**.
+- **Every decision is a Basename.** `N-calliope.basetest.eth` holds what Calliope proposed, what Selene decided, how you approved, the result and the transaction hash. Rejections become `N-rejected.basetest.eth`. Only the vault (and the rejection log) can write them; no one can edit them.
+- **Borrow without selling.** Borrow real USDC on **Morpho Blue** against your stocks. Selene watches the loan and, when you say *"protect my loan"*, sells just enough collateral to repay in one transaction.
 
 ### Things you can say
 
