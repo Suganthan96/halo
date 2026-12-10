@@ -1,4 +1,4 @@
-import { isAddress, type Address, type Hex } from "viem";
+import { BaseError, ContractFunctionRevertedError, isAddress, type Address, type Hex } from "viem";
 import { builderSuffix, calliopeWallet, client, dep } from "@/lib/chain";
 import { haloVaultAbi, haloVerifyAbi } from "@/lib/abi";
 
@@ -56,6 +56,20 @@ export async function POST(req: Request) {
     await client.waitForTransactionReceipt({ hash });
     return Response.json({ ok: true, txHash: hash });
   } catch (e) {
+    const rev = e instanceof BaseError ? e.walk((x) => x instanceof ContractFunctionRevertedError) : null;
+    const name = rev instanceof ContractFunctionRevertedError ? rev.data?.errorName : undefined;
+    if (name === "AlreadyVerified") return Response.json({ ok: true, already: true });
+    if (name === "IdentityUsed") {
+      const other = await client
+        .readContract({ address: dep.verify, abi: haloVerifyAbi, functionName: "identityOwner", args: [data.identityHash!] })
+        .catch(() => null);
+      const short = other ? `${other.slice(0, 6)}…${other.slice(-4)}` : "another wallet";
+      return Response.json({
+        ok: false,
+        reason: `This X account already verified ${short}. One X account can unlock borrowing for one wallet only, so open the vault owned by ${short}.`,
+      });
+    }
+    if (name === "VerificationExpired") return Response.json({ ok: false, reason: "The verification expired. Try again." });
     return Response.json({ ok: false, reason: (e as { shortMessage?: string }).shortMessage ?? "claim failed" });
   }
 }
