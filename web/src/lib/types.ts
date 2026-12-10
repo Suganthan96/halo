@@ -25,6 +25,8 @@ export type Proposal = {
     memo: Omit<import("./plan-typed").Memo, "approval">;
     ticket: string;
   };
+  /** A basket: more plans after `exec`, run one after another with the same approval */
+  more?: Proposal["exec"][];
 };
 
 export type ExecuteResponse = {
@@ -36,9 +38,19 @@ export type ExecuteResponse = {
   say?: { calliope: string; selene?: string };
 };
 
+/** Something only the owner can do (rules, withdraw): the browser sends `call` from the passkey wallet. */
+export type OwnerActionView = {
+  kind: "RULES" | "WITHDRAW";
+  headline: string;
+  facts: { label: string; value: string }[];
+  vault: `0x${string}`;
+  call: { to: `0x${string}`; data: `0x${string}` };
+};
+
 export type TalkResponse = {
   turns: Turn[];
   proposal?: Proposal;
+  ownerAction?: OwnerActionView;
   /** True while the real AI agents are not configured */
   preview?: boolean;
   /** No vault yet: the app shows onboarding */

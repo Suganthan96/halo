@@ -113,7 +113,7 @@ export function DotCity({ holdings, cash, height = 220 }: { holdings: CityHoldin
               dots.push({ ...p, c: col, a: (it.cash ? 0.45 : 0.55) + (z / floors) * 0.45 + (hot ? 0.2 : 0), s: hot ? 3.4 : 2.8 });
             }
         // Loan ring: dotted ring around the base, red when near Morpho's line.
-        if (it.debt > 0) {
+        if (it.debt >= 0.005) {
           const danger = (it.ltv ?? 0) >= 0.65;
           for (let k = 0; k < 16; k++) {
             const th = (k / 16) * Math.PI * 2 + t;
@@ -139,7 +139,7 @@ export function DotCity({ holdings, cash, height = 220 }: { holdings: CityHoldin
         ctx.fillStyle = hover === i ? BLUE : "#6b7280";
         ctx.fillText(it.ticker, l.x, l.y - 4);
         if (hover === i) {
-          const txt = `$${it.value.toFixed(2)}${it.debt > 0 ? ` · loan $${it.debt.toFixed(2)}` : ""}`;
+          const txt = `$${it.value.toFixed(2)}${it.debt >= 0.005 ? ` · loan $${it.debt.toFixed(2)}` : ""}`;
           ctx.fillStyle = BLUE;
           ctx.fillText(txt, l.x, l.y - 16);
         }

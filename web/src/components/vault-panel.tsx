@@ -140,7 +140,7 @@ export function VaultPanel({ saved, view, onReset }: { saved: SavedVault; view: 
           </div>
           <p className="mt-1 font-mono text-xs text-gray-500">
             cash {usd(view.usdc)} · stocks {usd(view.total - view.usdc)}
-            {view.debt > 0 ? ` · loan ${usd(view.debt)}` : ""}
+            {view.debt >= 0.005 ? ` · loan ${usd(view.debt)}` : ""}
           </p>
           {view.holdings.length > 0 && (
             <div className="mt-3">
@@ -152,7 +152,7 @@ export function VaultPanel({ saved, view, onReset }: { saved: SavedVault; view: 
               {view.holdings.map((h) => (
                 <span key={h.ticker} className="rounded-full bg-blue-50 px-3 py-1 font-mono text-xs text-blue">
                   {h.ticker} {usd(h.value)}
-                  {h.debt > 0 && h.ltv !== null ? ` · loan ${(h.ltv * 100).toFixed(0)}%` : ""}
+                  {h.debt >= 0.005 && h.ltv !== null ? ` · loan ${(h.ltv * 100).toFixed(0)}%` : ""}
                 </span>
               ))}
             </div>

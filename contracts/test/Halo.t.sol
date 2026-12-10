@@ -7,6 +7,7 @@ import {HaloStock} from "../src/HaloStock.sol";
 import {NavMirrorFeed} from "../src/NavMirrorFeed.sol";
 import {StockMarket} from "../src/StockMarket.sol";
 import {HaloBasenames, IBaseRegistry, IL2Resolver} from "../src/HaloBasenames.sol";
+import {HaloRejections} from "../src/HaloRejections.sol";
 import {HaloVerify} from "../src/HaloVerify.sol";
 import {IMorpho, MarketParams, MorphoLib} from "../src/interfaces/IMorpho.sol";
 import {HaloVault} from "../src/HaloVault.sol";
@@ -256,6 +257,38 @@ contract HaloTest is Test {
         assertEq(fresh.decisionTotal(), 41);
         vm.expectRevert(HaloBasenames.AlreadySet.selector);
         fresh.setDecisionStart(41);
+    }
+
+    function test_RejectionsAreLoggedAsBasenames() public {
+        HaloRejections rej = new HaloRejections(names, address(this));
+        vm.deal(address(rej), 1 ether);
+        string memory h = "BUY $500 TSLAc";
+        string memory why = "That would put 80% of your money in one stock; your limit is 15%.";
+        bytes32 d = rej.digest(address(vault), h, why, 1, 0);
+        (uint8 v, bytes32 r, bytes32 s_) = vm.sign(seleneKey, d);
+        (uint256 id, bytes32 node) = rej.logRejection(address(vault), h, why, 1, abi.encodePacked(r, s_, v));
+        assertEq(id, 1);
+        IL2Resolver res = IL2Resolver(BN_RESOLVER);
+        assertEq(res.text(node, "description"), "REJECTED: BUY $500 TSLAc");
+        assertEq(res.text(node, "halo.by"), "selene.basetest.eth");
+        assertEq(res.text(node, "halo.reason"), why);
+        assertEq(res.addr(node), address(vault));
+
+        // the user can log their own "no" with their device key
+        d = rej.digest(address(vault), "SELL $5 NVDAc", "changed my mind", 2, 1);
+        (v, r, s_) = vm.sign(approvalKey, d);
+        rej.logRejection(address(vault), "SELL $5 NVDAc", "changed my mind", 2, abi.encodePacked(r, s_, v));
+
+        // Calliope can't invent a rejection, and a signature can't be replayed
+        d = rej.digest(address(vault), h, why, 1, 2);
+        (v, r, s_) = vm.sign(calliopeKey, d);
+        bytes memory bad = abi.encodePacked(r, s_, v);
+        vm.expectRevert(HaloRejections.BadSignature.selector);
+        rej.logRejection(address(vault), h, why, 1, bad);
+        (v, r, s_) = vm.sign(seleneKey, rej.digest(address(vault), h, why, 1, 0));
+        bytes memory replay = abi.encodePacked(r, s_, v);
+        vm.expectRevert(HaloRejections.BadSignature.selector);
+        rej.logRejection(address(vault), h, why, 1, replay);
     }
 
     function test_DecisionLogCannotBeEdited() public {

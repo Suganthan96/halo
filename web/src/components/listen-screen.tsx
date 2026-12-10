@@ -10,10 +10,10 @@ import { speak, stopSpeaking } from "@/lib/voice/tts";
 import { EarbudTaps, type Tap } from "@/lib/voice/earbuds";
 import { MicLevel } from "@/lib/voice/mic-level";
 import { newCode, readDecision } from "@/lib/approval";
-import type { AgentName, ExecuteResponse, Proposal, TalkResponse } from "@/lib/types";
+import type { OwnerActionView, AgentName, ExecuteResponse, Proposal, TalkResponse } from "@/lib/types";
 import { Onboard, VaultPanel, type VaultView } from "@/components/vault-panel";
 import { deviceAccount, savedVault, saveVault, signPlan, type SavedVault } from "@/lib/device";
-import { savedOwner, signPlanWithPasskey } from "@/lib/passkey";
+import { savedOwner, sendCallsWithPasskey, signPlanWithPasskey } from "@/lib/passkey";
 import { marketAnnouncements, marketLine } from "@/lib/voice/clock";
 
 type Msg = { id: number; who: AgentName | "you"; text: string; link?: { href: string; label: string } };
@@ -28,6 +28,7 @@ export function ListenScreen() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [interim, setInterim] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
+  const [ownerPending, setOwnerPending] = useState<OwnerActionView | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [earbuds, setEarbuds] = useState(false);
@@ -55,7 +56,7 @@ export function ListenScreen() {
         total: r.total,
         debt: r.debt,
         decisions: r.decisions,
-        holdings: r.holdings.filter((h: VaultView["holdings"][number]) => h.value > 0.005 || h.debt > 0),
+        holdings: r.holdings.filter((h: VaultView["holdings"][number]) => h.value > 0.005 || h.debt >= 0.005),
       });
     }
   }, []);
@@ -122,27 +123,41 @@ export function ListenScreen() {
             !approvalKeyRef.current || approvalKeyRef.current.toLowerCase() === deviceAccount().address.toLowerCase();
           const usePasskey = Boolean(owner && (p.needsPasskey || !keyIsOurs));
           const approval = usePasskey ? "passkey (Base Account)" : how;
-          const memo = { ...p.exec.memo, approval };
-          const userSig = usePasskey
-            ? await signPlanWithPasskey(owner!, p.exec.vault, p.exec.plan, memo)
-            : await signPlan(p.exec.vault, p.exec.plan, memo);
-          const r = (await fetch("/api/execute", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ ticket: p.exec.ticket, approval, userSig }),
-          }).then((x) => x.json())) as ExecuteResponse;
-          if (!r.ok) {
-            await say("selene", r.error ?? "That didn't go through. Nothing moved.");
-          } else {
-            await say("calliope", r.say?.calliope ?? "Done.");
+          // A basket runs its plans one after another under the same approval.
+          const execs = [p.exec, ...(p.more ?? [])];
+          const done: string[] = [];
+          for (const [i, ex] of execs.entries()) {
+            const memo = { ...ex.memo, approval };
+            const userSig = usePasskey
+              ? await signPlanWithPasskey(owner!, ex.vault, ex.plan, memo)
+              : await signPlan(ex.vault, ex.plan, memo);
+            const r = (await fetch("/api/execute", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ ticket: ex.ticket, approval, userSig }),
+            }).then((x) => x.json())) as ExecuteResponse;
+            if (!r.ok) {
+              await say(
+                "selene",
+                `${execs.length > 1 ? `Step ${i + 1} of ${execs.length} stopped: ` : ""}${r.error ?? "That didn't go through. Nothing moved."}`,
+              );
+              break;
+            }
+            done.push(r.decision?.result ?? "done");
             if (r.decision && r.explorer) {
               add("selene", `Recorded on chain as ${r.decision.name}`, { href: nameHref(r.decision.name), label: "view record ↗" });
+            }
+            if (execs.length === 1) {
+              await say("calliope", r.say?.calliope ?? "Done.");
               rec.current?.pause();
               setMode("selene");
               await speak("selene", r.say?.selene ?? "Recorded on chain.");
               rec.current?.resume();
             }
-            flash(`✓ ${r.decision?.result ?? "Executed"}`);
+          }
+          if (execs.length > 1 && done.length) await say("calliope", `Done: I ${done.join(", then ")}.`);
+          if (done.length) {
+            flash(`✓ ${done.length > 1 ? `${done.length} buys done` : done[0]}`);
             void refresh();
           }
         } catch {
@@ -153,10 +168,75 @@ export function ListenScreen() {
       } else {
         add("you", `Rejected (${how})`);
         await say("selene", "Okay, nothing happens.");
+        void logUserRejection(p.exec.vault, p.headline, `rejected by you (${how})`).then((r) => {
+          if (r?.ok && r.name) add("selene", `Your "no" is on chain as ${r.name}`, { href: nameHref(r.name), label: "view record ↗" });
+        });
       }
     },
     [say, refresh],
   );
+
+  /** The user's "no", signed with this browser's device key (only if it is the vault's approval key). */
+  const logUserRejection = async (vault: `0x${string}`, headline: string, reason: string) => {
+    try {
+      const key = deviceAccount();
+      if (!approvalKeyRef.current || approvalKeyRef.current.toLowerCase() !== key.address.toLowerCase()) return null;
+      const info = (await fetch(`/api/reject?vault=${vault}`).then((r) => r.json())) as { contract: `0x${string}`; nonce: string; by: number };
+      const { keccak256, toBytes } = await import("viem");
+      const sig = await key.signTypedData({
+        domain: { name: "HaloRejections", version: "1", chainId: 84532, verifyingContract: info.contract },
+        types: {
+          Rejection: [
+            { name: "vault", type: "address" },
+            { name: "headlineHash", type: "bytes32" },
+            { name: "reasonHash", type: "bytes32" },
+            { name: "by", type: "uint8" },
+            { name: "nonce", type: "uint256" },
+          ],
+        },
+        primaryType: "Rejection",
+        message: { vault, headlineHash: keccak256(toBytes(headline)), reasonHash: keccak256(toBytes(reason)), by: info.by, nonce: BigInt(info.nonce) },
+      });
+      return (await fetch("/api/reject", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ vault, headline, reason, sig }),
+      }).then((r) => r.json())) as { ok: boolean; name?: string };
+    } catch {
+      return null;
+    }
+  };
+
+  /** Rules / withdraw: sent from the owner's passkey wallet (the contracts only accept the owner). */
+  const approveOwner = async () => {
+    const a = ownerPending;
+    const owner = savedOwner();
+    if (!a) return;
+    if (!owner) return void say("selene", "Sign in with your passkey first, then ask again.");
+    setOwnerPending(null);
+    add("you", "Approved (Face ID)");
+    setMode("thinking");
+    try {
+      const hash = await sendCallsWithPasskey(owner, [a.call]);
+      add("selene", a.kind === "RULES" ? "Your rules are on your Basename now." : "Sent to your wallet.", {
+        href: `https://sepolia.basescan.org/tx/${hash}`,
+        label: "view transaction ↗",
+      });
+      await say("calliope", a.kind === "RULES" ? "Done. I'll work inside your new rules." : "Done. The cash is in your wallet.");
+      flash(`✓ ${a.headline}`);
+      void refresh();
+    } catch (e) {
+      const m = (e as Error).message ?? "";
+      await say(
+        "selene",
+        /insufficient|funds|gas/i.test(m)
+          ? "Your passkey wallet needs a little Base Sepolia ETH for gas. Nothing changed."
+          : `That didn't go through: ${m.slice(0, 80)}. Nothing changed.`,
+      );
+    } finally {
+      setMode("idle");
+    }
+  };
 
   const onTap = useCallback(
     (t: Tap) => {
@@ -195,6 +275,13 @@ export function ListenScreen() {
         const data = (await res.json()) as TalkResponse;
         setPreview(Boolean(data.preview));
         for (const turn of data.turns) await say(turn.agent, turn.text);
+        if (data.ownerAction) {
+          setOwnerPending(data.ownerAction);
+          await say(
+            "selene",
+            savedOwner() ? "Tap approve with Face ID when you're ready." : "This needs your passkey wallet. Sign in with your passkey first.",
+          );
+        }
         if (data.proposal) {
           const code = newCode();
           updatePending({ ...data.proposal, code, expiresAt: Date.now() + APPROVAL_MS });
@@ -409,6 +496,42 @@ export function ListenScreen() {
           </div>
         ))}
       </section>
+
+      {ownerPending && (
+        <section className="sticky bottom-3 mt-4 rounded-3xl border border-gray-100 bg-white p-5 shadow-[0_8px_30px_rgba(0,0,255,0.08)]">
+          <div className="font-mono text-xs text-gray-500">
+            {ownerPending.kind === "RULES" ? "YOUR RULES · written to your Basename" : "WITHDRAW · to your own wallet"} · Face ID
+          </div>
+          <div className="mt-3">
+            <DotText text={ownerPending.headline} dot={5} gap={1.5} />
+          </div>
+          <dl className="mt-3 grid grid-cols-1 gap-1 font-mono text-xs sm:grid-cols-3">
+            {ownerPending.facts.map((f) => (
+              <div key={f.label} className="rounded-xl bg-blue-50 px-3 py-2">
+                <dt className="text-gray-500">{f.label}</dt>
+                <dd className="text-blue">{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <button
+              onClick={() => void approveOwner()}
+              className="h-14 rounded-full bg-blue text-lg font-medium text-white hover:bg-blue-press"
+            >
+              ✓ Approve with Face ID
+            </button>
+            <button
+              onClick={() => {
+                setOwnerPending(null);
+                add("you", "Rejected");
+              }}
+              className="h-14 rounded-full bg-gray-100 text-lg font-medium text-ink hover:bg-lavender"
+            >
+              ✕ Cancel
+            </button>
+          </div>
+        </section>
+      )}
 
       {pending && (
         <section className="sticky bottom-3 mt-4 rounded-3xl border border-gray-100 bg-white p-5 shadow-[0_8px_30px_rgba(0,0,255,0.08)]">

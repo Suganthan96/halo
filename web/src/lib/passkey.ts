@@ -74,3 +74,42 @@ export async function signMessageWithPasskey(owner: Address, message: string): P
   await p.request({ method: "wallet_switchEthereumChain", params: [{ chainId: numberToHex(CHAIN_ID) }] }).catch(() => {});
   return (await p.request({ method: "personal_sign", params: [toHex(message), owner] })) as Hex;
 }
+
+/**
+ * Send calls from the passkey wallet itself (Face ID), for things only the owner may do: change rules,
+ * withdraw. Uses EIP-5792 wallet_sendCalls; if NEXT_PUBLIC_PAYMASTER_URL is set, gas is sponsored.
+ * Resolves with the transaction hash once it is mined.
+ */
+export async function sendCallsWithPasskey(owner: Address, calls: { to: Address; data: Hex }[]): Promise<Hex> {
+  const p = provider();
+  await p.request({ method: "wallet_switchEthereumChain", params: [{ chainId: numberToHex(CHAIN_ID) }] }).catch(() => {});
+  const paymaster = process.env.NEXT_PUBLIC_PAYMASTER_URL;
+  const res = (await p.request({
+    method: "wallet_sendCalls",
+    params: [
+      {
+        version: "2.0.0",
+        chainId: numberToHex(CHAIN_ID),
+        from: owner,
+        atomicRequired: true,
+        calls: calls.map((c) => ({ ...c, value: "0x0" })),
+        ...(paymaster ? { capabilities: { paymasterService: { url: paymaster } } } : {}),
+      },
+    ],
+  })) as string | { id: string };
+  const id = typeof res === "string" ? res : res.id;
+  for (let i = 0; i < 90; i++) {
+    const s = (await p.request({ method: "wallet_getCallsStatus", params: [id] }).catch(() => null)) as {
+      status?: number | string;
+      receipts?: { transactionHash: Hex; status?: string }[];
+    } | null;
+    const hash = s?.receipts?.[0]?.transactionHash;
+    if (hash) {
+      if (s?.receipts?.[0]?.status === "0x0" || s?.status === 500 || s?.status === 400) throw new Error("The transaction reverted.");
+      return hash;
+    }
+    if (s?.status === 400 || s?.status === 500 || s?.status === 600) throw new Error("The wallet couldn't send it.");
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  throw new Error("Still waiting for the transaction; check your wallet.");
+}

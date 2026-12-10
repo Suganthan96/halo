@@ -67,3 +67,13 @@ export function marketStatus(now = new Date()): MarketStatus {
   }
   return { open: false, nextChange: now.toISOString(), nextChangeKind: "open" };
 }
+
+/** Within `windowMin` minutes after today's open or close (New York), for the briefing / closing push. */
+export function sessionEvent(now = new Date(), windowMin = 60): { kind: "open" | "close"; date: string } | null {
+  const p = nyParts(now);
+  const s = sessionFor(p.date, p.weekday);
+  if (!s) return null;
+  if (p.minutes >= s.open && p.minutes < s.open + windowMin) return { kind: "open", date: p.date };
+  if (p.minutes >= s.close && p.minutes < s.close + windowMin) return { kind: "close", date: p.date };
+  return null;
+}

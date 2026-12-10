@@ -16,19 +16,19 @@ for (const text of process.argv.slice(2)) {
   if (t.models) console.log(`  models: ${JSON.stringify(t.models)}`);
   for (const c of t.checks ?? []) console.log(`  ${c.ok ? "✓" : "✗"} ${c.label}${c.detail ? ` (${c.detail})` : ""}`);
   if (!t.proposal) { console.log("  (no plan to approve)"); continue; }
-  const { plan, memo, ticket } = t.proposal.exec;
-  const approval = "device key (e2e test)";
-  const m = { ...memo, approval };
-  const memoHash = keccak256(encodeAbiParameters(Array(5).fill({ type: "bytes32" }), [h(m.headline), h(m.calliope), h(m.seleneVerdict), h(m.selene), h(m.approval)]));
-  const userSig = await key.signTypedData({
-    domain: { name: "HaloVault", version: "1", chainId: 84532, verifyingContract: vault },
-    types, primaryType: "Plan",
-    message: { kind: plan.kind, stock: plan.stock, amount: BigInt(plan.amount), minOut: BigInt(plan.minOut), collateral: BigInt(plan.collateral), nonce: BigInt(plan.nonce), deadline: BigInt(plan.deadline), memoHash },
-  });
   console.log(`  APPROVED: ${t.proposal.headline} (${t.proposal.verdict})`);
-  const x = await fetch(`${BASE}/api/execute`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ticket, approval, userSig }) }).then((r) => r.json());
-  if (!x.ok) { console.log(`  VAULT REFUSED: ${x.error}`); continue; }
-  console.log(`  ✓ ${x.decision.result}`);
-  console.log(`  tx ${x.txHash}`);
-  console.log(`  record ${x.decision.name}`);
+  for (const ex of [t.proposal.exec, ...(t.proposal.more ?? [])]) {
+    const { plan, memo, ticket } = ex;
+    const approval = "device key (e2e test)";
+    const m = { ...memo, approval };
+    const memoHash = keccak256(encodeAbiParameters(Array(5).fill({ type: "bytes32" }), [h(m.headline), h(m.calliope), h(m.seleneVerdict), h(m.selene), h(m.approval)]));
+    const userSig = await key.signTypedData({
+      domain: { name: "HaloVault", version: "1", chainId: 84532, verifyingContract: vault },
+      types, primaryType: "Plan",
+      message: { kind: plan.kind, stock: plan.stock, amount: BigInt(plan.amount), minOut: BigInt(plan.minOut), collateral: BigInt(plan.collateral), nonce: BigInt(plan.nonce), deadline: BigInt(plan.deadline), memoHash },
+    });
+    const x = await fetch(`${BASE}/api/execute`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ticket, approval, userSig }) }).then((r) => r.json());
+    if (!x.ok) { console.log(`  VAULT REFUSED: ${x.error}`); break; }
+    console.log(`  ✓ ${x.decision.result}  tx ${x.txHash}  record ${x.decision.name}`);
+  }
 }

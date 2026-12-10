@@ -7,12 +7,21 @@ import { chatJson } from "./llm";
 import { corporateActionHold } from "../stocks";
 import { runChecks, type CheckResult, type Intent } from "./checks";
 import type { ExecPlan } from "../plan-typed";
+import { rulesAction, withdrawAction, type OwnerAction, type RuleChanges } from "./owner-actions";
 
 export type HistoryTurn = { who: "you" | "calliope" | "selene"; text: string };
 
 type CalliopeOut = {
   say: string;
-  proposal?: { action: Intent["action"]; ticker?: string; amount_usd?: number; why?: string } | null;
+  proposal?: {
+    action: Intent["action"] | "RULES" | "WITHDRAW";
+    ticker?: string;
+    amount_usd?: number;
+    all?: boolean;
+    rules?: RuleChanges;
+    basket?: { ticker: string; amount_usd: number }[];
+    why?: string;
+  } | null;
 };
 
 type SeleneOut = { verdict: "AGREE" | "AMEND" | "REJECT"; amount_usd?: number; say: string };
@@ -24,23 +33,27 @@ export type Debate = {
   selene: string;
   verdict?: Verdict;
   check?: CheckResult;
+  /** Owner-only action (rules, withdraw): sent from the user's passkey wallet */
+  owner?: OwnerAction;
+  /** Several buys from one request ("invest $1 in AI"), each checked in code, approved once */
+  basket?: CheckResult[];
   models: { calliope: string; selene?: string };
 };
 
 function snapshot(s: VaultState) {
   const held = s.holdings
-    .filter((h) => h.value > 0.005 || h.debt > 0)
+    .filter((h) => h.value > 0.005 || h.debt >= 0.005)
     .map(
       (h) =>
         `${h.ticker}: ${(h.units + h.collateral).toFixed(5)} sh = $${h.value.toFixed(2)} (${((h.value / Math.max(s.total, 1e-9)) * 100).toFixed(1)}%)` +
-        (h.debt > 0 ? `, loan $${h.debt.toFixed(2)} at ${(h.ltv * 100).toFixed(0)}% LTV` : ""),
+        (h.debt >= 0.005 ? `, loan $${h.debt.toFixed(2)} at ${(h.ltv * 100).toFixed(0)}% LTV` : ""),
     );
   const prices = s.holdings
     .map((h) => `${h.ticker} $${h.price.toFixed(2)}${h.fresh ? "" : " (stale)"}`)
     .join(", ");
   const m = marketStatus();
   return [
-    `Vault ${s.name}. Cash $${s.usdc.toFixed(2)} USDC. Total $${s.total.toFixed(2)}, loans $${s.debt.toFixed(2)}.`,
+    `Vault ${s.name}. Cash $${s.usdc.toFixed(2)} USDC. Total $${s.total.toFixed(2)}, loans $${(s.debt < 0.005 ? 0 : s.debt).toFixed(2)}.`,
     held.length ? `Holdings: ${held.join("; ")}.` : "Holdings: none yet.",
     `Prices (live NAV per token): ${prices}.`,
     LOAN_TICKERS.length === TICKERS.length
@@ -51,13 +64,28 @@ function snapshot(s: VaultState) {
   ].join("\n");
 }
 
+export type PastDecision = { name: string; time: number; headline: string; calliope: string; verdict: string; selene: string; approval: string; result: string };
+
+/** The vault's decision log (Basenames), so the agents can answer "why did we buy Nvidia?" from the record. */
+function pastText(log: PastDecision[]) {
+  if (!log.length) return "";
+  const lines = log.map(
+    (d) =>
+      `- ${d.name} (${new Date(d.time * 1000).toUTCString().slice(0, 16)}): ${d.headline}. Calliope said: "${d.calliope}". Selene ${d.verdict}: "${d.selene}". Approved by ${d.approval}. Result: ${d.result}.`,
+  );
+  return `\nPast decisions, newest first (on chain as Basenames; quote them when asked why something happened):\n${lines.join("\n")}`;
+}
+
 const CALLIOPE_SYSTEM = `You are Calliope, one of two AI agents inside HALO, a voice app that manages a user's tokenized US stocks on Base.
 You find ideas and PROPOSE. Selene, the other agent, checks every proposal against the user's rules before anything happens, and the user must approve. You never claim something is done.
 Speak like a friendly, sharp broker in someone's earbuds: 1–2 short sentences, plain words, no markdown, no lists, say numbers simply ("twenty dollars").
 If the user asks for an action (buy, sell, borrow, repay, protect a loan, invest, rebalance), propose ONE concrete action. Amounts in US dollars. If the user names an amount, propose EXACTLY that amount, even if it breaks a limit: never shrink it yourself, because Selene checks the limits and tells the user why she lowers it. If they don't give an amount, pick a sensible small one that fits their rules.
-Actions: BUY (spend USDC on a stock), SELL (sell a stock for USDC), BORROW (borrow USDC against a stock without selling it), REPAY (pay back a loan), PROTECT (sell part of loan collateral to lower a risky loan), NONE (just talk).
+Actions: BUY (spend USDC on a stock), SELL (sell a stock for USDC), BORROW (borrow USDC against a stock without selling it), REPAY (pay back a loan), PROTECT (sell part of loan collateral to lower a risky loan), RULES (change the user's own limits), WITHDRAW (send USDC cash from the vault to the user's wallet), NONE (just talk).
+For several stocks at once ("invest $1 in AI", "spread $2 over big tech"), use action "BUY" with "basket": [{"ticker", "amount_usd"}, ...] (2-5 stocks from the prices list, amounts summing to what the user asked) instead of ticker/amount_usd.
+For RULES put only the limits the user named in "rules": {"max_trade_usd", "max_daily_usd", "max_position_pct", "max_loan_pct", "passkey_above_usd"} (numbers). For WITHDRAW use amount_usd, or "all": true for all the cash. These need the user's Face ID.
 Only use tickers that appear in the prices list.
-Reply ONLY with JSON: {"say": string, "proposal": null | {"action": "BUY"|"SELL"|"BORROW"|"REPAY"|"PROTECT", "ticker": string, "amount_usd": number, "why": string}}`;
+If the user asks about the past ("why did we buy Nvidia?", "what did we do last week?"), answer from the past decisions list: what was proposed, what Selene said and why, how they approved, and the result, and name the record (e.g. 3-calliope.basetest.eth). Don't propose an action for such questions.
+Reply ONLY with JSON: {"say": string, "proposal": null | {"action": "BUY"|"SELL"|"BORROW"|"REPAY"|"PROTECT"|"RULES"|"WITHDRAW", "ticker": string, "amount_usd": number, "all": boolean, "rules": object, "basket": [{"ticker": string, "amount_usd": number}], "why": string}}`;
 
 const SELENE_SYSTEM = `You are Selene, the second AI agent inside HALO. Calliope proposes; you CHECK and decide. You protect the user's money.
 You receive Calliope's proposal and the results of HALO's rule checks computed in code. Those numbers are facts: never ignore a failed check and never allow more than "allowed_usd".
@@ -68,8 +96,8 @@ Decide:
 Speak to the user directly, 1–2 short sentences, plain words, no markdown, say numbers simply. Mention the key reason (e.g. which limit).
 Reply ONLY with JSON: {"verdict": "AGREE"|"AMEND"|"REJECT", "amount_usd": number, "say": string}`;
 
-export async function debate(text: string, state: VaultState, history: HistoryTurn[]): Promise<Debate> {
-  const ctx = snapshot(state);
+export async function debate(text: string, state: VaultState, history: HistoryTurn[], log: PastDecision[] = []): Promise<Debate> {
+  const ctx = snapshot(state) + pastText(log);
   const past = history.slice(-6).map((h) => ({
     role: h.who === "you" ? ("user" as const) : ("assistant" as const),
     content: h.who === "you" ? h.text : `[${h.who}] ${h.text}`,
@@ -95,11 +123,21 @@ export async function debate(text: string, state: VaultState, history: HistoryTu
     return { calliope: calliopeSay, selene: s.data.say, models: { calliope: c.model, selene: s.model } };
   }
 
+  if (p.action === "RULES" || p.action === "WITHDRAW") {
+    const a = p.action === "RULES" ? rulesAction(state, p.rules ?? {}) : withdrawAction(state, p.all ? "all" : Number(p.amount_usd));
+    if ("error" in a) return { calliope: calliopeSay, selene: `I can't set that up: ${a.error}.`, verdict: "REJECT", models: { calliope: c.model } };
+    return { calliope: calliopeSay, selene: a.selene, verdict: "AGREE", owner: a, models: { calliope: c.model, selene: "rules-in-code" } };
+  }
+
+  if (p.action === "BUY" && Array.isArray(p.basket) && p.basket.length > 1) {
+    return basketDebate(state, calliopeSay, p.basket.slice(0, 5), c.model);
+  }
+
   const sym = `${String(p.ticker ?? "").toUpperCase().replace(/C$/, "")}c`;
   const hold = await corporateActionHold(sym).catch(() => undefined);
   const check = runChecks(
     state,
-    { action: p.action, ticker: p.ticker, amount_usd: Number(p.amount_usd) || 0 },
+    { action: p.action as Intent["action"], ticker: p.ticker, amount_usd: Number(p.amount_usd) || 0 },
     { hold: hold?.description.toLowerCase() },
   );
   if (!check) return { calliope: calliopeSay, selene: "Nothing to check.", models: { calliope: c.model } };
@@ -208,4 +246,43 @@ function money(usd: number) {
   const d = Math.floor(usd);
   const c = Math.round((usd - d) * 100);
   return c ? `${d} dollars ${c}` : `${d} dollars`;
+}
+
+/**
+ * A basket of buys. Each one is checked in code against the state left by the ones before it (cash and the daily
+ * allowance go down), so the whole set fits the rules. Over-limit amounts are lowered; blocked ones are dropped.
+ */
+function basketDebate(state: VaultState, calliopeSay: string, items: { ticker: string; amount_usd: number }[], model: string): Debate {
+  let s = { ...state };
+  const kept: CheckResult[] = [];
+  const notes: string[] = [];
+  let changed = false;
+  for (const it of items) {
+    const want = Number(it.amount_usd) || 0;
+    const r = runChecks(s, { action: "BUY", ticker: it.ticker, amount_usd: want });
+    const t = String(it.ticker).toUpperCase().replace(/C$/, "");
+    if (!r || r.blockers.length || !r.plan || r.usd < 0.01) {
+      notes.push(`skipped ${t} (${r?.blockers[0] ?? "not available"})`);
+      changed = true;
+      continue;
+    }
+    if (r.usd < want - 0.005) {
+      notes.push(`lowered ${t} to $${r.usd.toFixed(2)} (your ${s.rules.maxPositionPct}% limit)`);
+      changed = true;
+    }
+    kept.push(r);
+    s = { ...s, usdc: s.usdc - r.usd, dailyLeft: s.dailyLeft - r.usd, spentToday: s.spentToday + r.usd };
+  }
+  if (!kept.length) {
+    return { calliope: calliopeSay, selene: `I can't approve any of those: ${notes.join("; ")}.`, verdict: "REJECT", models: { calliope: model, selene: "rules-in-code" } };
+  }
+  const total = kept.reduce((a, r) => a + r.usd, 0);
+  const list = kept.map((r) => `${r.ticker} $${r.usd.toFixed(2)}`).join(", ");
+  return {
+    calliope: calliopeSay,
+    selene: `I checked each one against your rules: ${list}, $${total.toFixed(2)} in total.${notes.length ? ` I ${notes.join("; ")}.` : " All fit."} One approval buys them all.`,
+    verdict: changed ? "AMEND" : "AGREE",
+    basket: kept,
+    models: { calliope: model, selene: "rules-in-code" },
+  };
 }

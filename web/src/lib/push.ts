@@ -13,6 +13,7 @@ export type PushRecord = {
   name?: string;
   lastBlock: string;
   sent: string[]; // alert ids already pushed (dedupe)
+  openValue?: number; // net value at today's open, for the closing summary
   createdAt: number;
 };
 
