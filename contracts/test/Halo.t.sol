@@ -24,7 +24,9 @@ contract HaloTest is Test {
     address constant IRM = 0x46415998764C29aB2a25CbeA6254146D50D22687;
     address constant BN_REGISTRY = 0x1493b2567056c2181630115660963E13A8E32735;
     address constant BN_RESOLVER = 0x6533C94869D28fAA8dF77cc63f9e2b2D6Cf77eBA;
+    address constant BN_BASE_REGISTRAR = 0xA0c70ec36c010B55E3C434D6c6EbEEC50c705794;
     address constant BN_CONTROLLER = 0x49aE3cC2e3AA768B1e5654f5D3C6002144A59581;
+    uint256 constant S = 9_000_000; // decision numbers start here on the fork (low ones exist on chain)
     string constant LABEL = "halotestalice"; // registered as halotestalice.basetest.eth on the fork
     address constant BASE_VERIFY = 0x4f15593fbF7e3491d15080e1610E7AF8deBA1a02;
     MarketParams mp;
@@ -65,7 +67,7 @@ contract HaloTest is Test {
 
         // Real Basenames on Base Sepolia: HALO's names contract takes over calliope/selene.basetest.eth
         // (as the real agents do in production) and pays for users' names.
-        names = new HaloBasenames(BN_REGISTRY, BN_RESOLVER, BN_CONTROLLER, admin);
+        names = new HaloBasenames(BN_REGISTRY, BN_RESOLVER, BN_CONTROLLER, BN_BASE_REGISTRAR, admin);
         vm.deal(address(names), 1 ether);
         vm.stopPrank();
         bytes32 cNode = names.calliopeNode();
@@ -82,6 +84,7 @@ contract HaloTest is Test {
         verify = new HaloVerify(BASE_VERIFY);
         factory = new HaloVaultFactory(names, usdc, market, morpho, HaloVerify(address(0)), calliope, selene, guardian, admin);
         names.setRegistrar(address(factory));
+        names.setDecisionStart(S);
 
         // A real Morpho Blue market: borrow USDC against NVDAc, liquidation at 77% LTV.
         mp = MarketParams(address(usdc), address(nvda), address(feed), IRM, 0.77e18);
@@ -184,10 +187,10 @@ contract HaloTest is Test {
         // $20 at $100 * 1.003 ask
         assertEq(out, uint256(20e6) * 1e10 / (100e8 * 10_030 / 10_000));
         assertEq(nvda.balanceOf(address(vault)), out);
-        assertEq(id, 1);
+        assertEq(id, S + 1);
 
-        bytes32 d = names.decisionNode(alice, 1);
-        assertEq(names.name(d), "1-calliope.basetest.eth"); // top-level: base.org shows it
+        bytes32 d = names.decisionNode(alice, S + 1);
+        assertEq(names.name(d), "9000001-calliope.basetest.eth"); // top-level: base.org shows it
         IL2Resolver res = IL2Resolver(BN_RESOLVER);
         assertEq(IBaseRegistry(BN_REGISTRY).owner(d), address(names)); // a real Basename sub-name
         assertEq(res.addr(d), address(vault));
@@ -200,11 +203,11 @@ contract HaloTest is Test {
 
         // tx hash can be attached once, then never changed
         vm.prank(calliope);
-        vault.attachTxHash(1, "0xabc");
+        vault.attachTxHash(S + 1, "0xabc");
         assertEq(res.text(d, "halo.txhash"), "0xabc");
         vm.prank(calliope);
         vm.expectRevert(HaloBasenames.AlreadySet.selector);
-        vault.attachTxHash(1, "0xdef");
+        vault.attachTxHash(S + 1, "0xdef");
     }
 
     function test_SquattedDecisionNameFallsBackAndTradeStillRuns() public {
@@ -213,18 +216,51 @@ contract HaloTest is Test {
         bytes[] memory noData = new bytes[](0);
         vm.prank(squatter);
         BnController(BN_CONTROLLER).register{value: 0.01 ether}(
-            BnController.RegisterRequest("1-calliope", squatter, 365 days, BN_RESOLVER, noData, false)
+            BnController.RegisterRequest("9000001-calliope", squatter, 365 days, BN_RESOLVER, noData, false)
         );
         (uint256 out, uint256 id) = run(plan(1, 20e6, 0), approvalKey);
         assertGt(out, 0);
         bytes32 d = names.decisionNode(alice, id);
-        assertEq(names.name(d), "1.calliope.basetest.eth");
+        assertEq(names.name(d), "9000001.calliope.basetest.eth");
         assertEq(IL2Resolver(BN_RESOLVER).text(d, "halo.kind"), "BUY");
+    }
+
+    function test_ExpiredOrLostNameFailsClosed() public {
+        // a user's name lapsing (even inside the 90-day grace period) stops the vault
+        uint256 exp = names.expiresAt(LABEL);
+        vm.warp(exp + 1);
+        bytes32 n = alice;
+        assertTrue(names.paused(n));
+        // renewing it (anyone can) brings it back
+        vm.deal(address(names), 1 ether);
+        names.renew(LABEL, 365 days);
+        // the agents' names are also checked: still before their expiry?
+        if (names.expiresAt("calliope") >= block.timestamp && names.expiresAt("selene") >= block.timestamp) {
+            assertFalse(names.paused(n));
+        }
+    }
+
+    function test_AgentNameTakenAwayFailsClosed() public {
+        bytes32 cNode = names.calliopeNode();
+        bytes32 n = alice;
+        assertFalse(names.paused(n));
+        vm.prank(address(names));
+        BnRegistry(BN_REGISTRY).setOwner(cNode, makeAddr("thief"));
+        assertTrue(names.paused(n));
+        expectRun(plan(1, 20e6, 0), approvalKey, abi.encodeWithSelector(HaloVault.IsPaused.selector));
+    }
+
+    function test_DecisionNumberingContinues() public {
+        HaloBasenames fresh = new HaloBasenames(BN_REGISTRY, BN_RESOLVER, BN_CONTROLLER, BN_BASE_REGISTRAR, address(this));
+        fresh.setDecisionStart(41);
+        assertEq(fresh.decisionTotal(), 41);
+        vm.expectRevert(HaloBasenames.AlreadySet.selector);
+        fresh.setDecisionStart(41);
     }
 
     function test_DecisionLogCannotBeEdited() public {
         run(plan(1, 20e6, 0), approvalKey);
-        bytes32 d = names.decisionNode(alice, 1);
+        bytes32 d = names.decisionNode(alice, S + 1);
         // the record belongs to HALO's contract, which has no setter for decisions: nobody else can write it
         vm.prank(owner);
         vm.expectRevert();
@@ -291,7 +327,7 @@ contract HaloTest is Test {
         expectRun(plan(1, 80e6, 0), approvalKey, abi.encodeWithSelector(HaloVault.PasskeyRequired.selector, 80e6, 50e6));
         (uint256 out,) = run(plan(1, 80e6, 0), ownerKey);
         assertGt(out, 0);
-        assertEq(IL2Resolver(BN_RESOLVER).text(names.decisionNode(alice, 1), "halo.approver"), vm.toLowercase(vm.toString(owner)));
+        assertEq(IL2Resolver(BN_RESOLVER).text(names.decisionNode(alice, S + 1), "halo.approver"), vm.toLowercase(vm.toString(owner)));
     }
 
     // ---------------------------------------------------------------- rules
@@ -411,7 +447,7 @@ contract HaloTest is Test {
         assertEq(nvda.balanceOf(address(vault)), 0);
         assertApproxEqAbs(vault.debtOf(address(nvda)), 35e6, 1);
         assertLt(vault.ltvBps(address(nvda)), 3_600);
-        assertEq(IL2Resolver(BN_RESOLVER).text(names.decisionNode(alice, 2), "halo.kind"), "BORROW");
+        assertEq(IL2Resolver(BN_RESOLVER).text(names.decisionNode(alice, S + 2), "halo.kind"), "BORROW");
     }
 
     function test_BorrowOverUserLtvRule() public {
@@ -505,7 +541,7 @@ contract HaloTest is Test {
         assertGt(before, 7_000);
         run(plan(5, units / 2, 0), approvalKey);
         assertLt(vault.ltvBps(address(nvda)), before);
-        assertEq(IL2Resolver(BN_RESOLVER).text(names.decisionNode(alice, 3), "halo.kind"), "PROTECT");
+        assertEq(IL2Resolver(BN_RESOLVER).text(names.decisionNode(alice, S + 3), "halo.kind"), "PROTECT");
     }
 
     function test_MorphoLiquidatesUnhealthyVault() public {

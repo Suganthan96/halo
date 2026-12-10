@@ -62,7 +62,7 @@ contract Deploy is Script {
 
         StockMarket market = new StockMarket(usdc, admin);
         HaloBasenames names = new HaloBasenames(
-            0x1493b2567056c2181630115660963E13A8E32735, 0x6533C94869D28fAA8dF77cc63f9e2b2D6Cf77eBA, 0x49aE3cC2e3AA768B1e5654f5D3C6002144A59581, admin
+            0x1493b2567056c2181630115660963E13A8E32735, 0x6533C94869D28fAA8dF77cc63f9e2b2D6Cf77eBA, 0x49aE3cC2e3AA768B1e5654f5D3C6002144A59581, 0xA0c70ec36c010B55E3C434D6c6EbEEC50c705794, admin
         );
         HaloVerify verify = new HaloVerify(BASE_VERIFY_REGISTRY);
         HaloVaultFactory factory =

@@ -5,7 +5,7 @@ import { Reveal } from "./reveal";
 import { nameHref } from "@/lib/names-href";
 
 // The demo vault from the live run on Base Sepolia; set after the first Basenames decision.
-const DEMO_VAULT = "0xC9d6FC6AaefE89f54eD0B76e902504dFcD0FcC8f"; // halo-demo.basetest.eth
+const DEMO_VAULT = "0x04c781a4dC5ea0730Dfcb5a676387c82b3dc50d9"; // halo-demo.basetest.eth
 const short = (a: string) => (a && a !== "0x0000000000000000000000000000000000000000" ? `${a.slice(0, 6)}…${a.slice(-4)}` : "");
 
 /** Draws a real decision Basename (n.calliope.basetest.eth), read from Base Sepolia at request time. */

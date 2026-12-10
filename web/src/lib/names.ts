@@ -39,6 +39,8 @@ export type NameView = {
   agentKey?: "calliope" | "selene";
   /** Owned by HALO's contract (records only HALO's rules logic can write). */
   heldByHalo: boolean;
+  /** Top-level names: when the rental ends (unix seconds). The vault refuses to act once a trusted name expires. */
+  expires?: number;
   user?: {
     owner: Address;
     vault: Address;
@@ -76,6 +78,9 @@ export async function readName(raw: string): Promise<NameView> {
     kind: "other",
     heldByHalo: owner.toLowerCase() === dep.names.toLowerCase(),
   };
+  if (labels.length === 3) {
+    view.expires = Number(await client.readContract({ ...h, functionName: "expiresAt", args: [labels[0]] }).catch(() => 0n));
+  }
   const agents = (ERC8004 as unknown as { erc8004?: { agents: Record<string, unknown> } }).erc8004?.agents ?? {};
   if (labels.length === 3 && (labels[0] === "calliope" || labels[0] === "selene")) {
     view.kind = "agent";

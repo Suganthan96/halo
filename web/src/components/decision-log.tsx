@@ -37,7 +37,7 @@ export function DecisionLog() {
       <DotText text="DECISIONS" dot={6} gap={2} />
       <p className="mt-3 text-gray-500">
         Every approved plan is written on chain as its own Basename (like 1-calliope.basetest.eth): who proposed, what Selene decided,
-        how you approved, and what happened. Nobody can edit them.
+        how you approved, and what happened. Only the vault writes them, and no one can edit them.
       </p>
       {items === null && <p className="mt-6 font-mono text-xs text-gray-500">Reading the chain…</p>}
       {items?.length === 0 && <p className="mt-6 font-mono text-xs text-gray-500">No decisions yet. Ask Calliope for something.</p>}

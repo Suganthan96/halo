@@ -72,7 +72,7 @@ Halo builds a portfolio, rebalances it, lets you **borrow cash against your stoc
 > **Make investing in stocks as easy as talking, and as safe as code.**
 
 - **Accessible:** anyone outside the US, on any phone or laptop, by voice.
-- **Accountable:** every decision is explained, every agent is named, every rule is public, and **every decision is permanently recorded on-chain** as a Basename.
+- **Accountable:** every decision is explained, every agent is named, every rule is public, and **every decision is recorded on-chain** as a Basename (kept as long as HALO renews it; the trade transaction itself is permanent).
 - **Safe by design:** an agent can't act alone, can't act without you, and can't break your rules, even if it is hacked.
 - **Calm:** the agents watch the market and your loan so you don't have to, and tell you before something goes wrong.
 
@@ -138,7 +138,7 @@ Verdicts: **agree** → final plan to you · **counter** → Calliope revises ·
 Real **Basenames on Base Sepolia** (`*.basetest.eth`, Base's ENS registry + L2Resolver) are Halo's **single source of truth** for who the agents are, what your rules are, and what was decided. They live on the same chain as the vault, so the vault reads them **in the same transaction** as every trade. Each name has a public profile on base.org.
 
 ### Who writes them
-`HaloBasenames` (`0xB86F…F900`) owns the agents', users' and decisions' names in Base's registry, so **only HALO's rules logic can change their records**: not Calliope, not Selene, not anyone with a copy of the resolver. It enforces the guardrails below.
+`HaloBasenames` (`0x528e…5EDB`) owns the agents', users' and decisions' names in Base's registry, so **only HALO's rules logic can change their records**: not Calliope, not Selene, not anyone with a copy of the resolver. It enforces the guardrails below.
 
 ### Agent identity (`calliope.basetest.eth`, `selene.basetest.eth`)
 | Record | Example | Enforced by |
@@ -199,7 +199,8 @@ calliope.basetest.eth            ← the agent (identity the vault checks)
 
 **Who writes it (agents still can't edit anything)**
 - Records are written **by the HaloVault contract itself**, in the same transaction as the action. HaloBasenames gives each vault one narrow permission: **create the next `N-calliope.basetest.eth`**.
-- The log is **append-only**: a decision subname can be created once and **never changed or deleted**, not even by the admin.
+- The log is **append-only**: HALO's contract has no function to edit a decision, not even for the admin. Its records last as long as the name is renewed (anyone can call `renew`); the trade transaction that wrote them is permanent.
+- **Names expire** (Basenames are rented yearly, then a 90-day grace period). HALO **fails closed**: if Calliope's, Selene's or your name is expired or no longer held by HALO's contract, `paused()` is true and the vault refuses every trade. So a lapsed or stolen name can never be used to act.
 - Rejections (no on-chain action) are logged through `vault.logDecision(...)`, which needs Selene's signature (for her rejection) or your approval-key signature (for yours).
 - Agents still **can't change rules or rewrite history**; they can only submit a decision that the vault checks and records.
 
@@ -288,7 +289,7 @@ Liquidation alerts can't be muted. Urgent alerts repeat every 2 minutes until yo
 ## 11. Security
 
 - Keys for Groq, OpenRouter, Picovoice, CDP, the agents and the admin live **only in server environment variables**, never in the app, the code repository or chat.
-- Agents hold **no user funds**. An action needs **Calliope + Selene's signature + your signature + the contract's rule check**, and is then recorded permanently as ENS subnames.
+- Agents hold **no user funds**. An action needs **Calliope + Selene's signature + your signature + the contract's rule check**, and is then recorded on chain as a Basename.
 - News and web text reach the agents as data only; nothing an agent says can raise a limit.
 - Signatures carry a nonce and a 2-minute deadline (no replays).
 - No selling, borrowing or liquidation on frozen prices.
@@ -362,10 +363,10 @@ Calliope and Selene are registered in the official ERC-8004 IdentityRegistry on 
 
 | Contract | Address |
 |---|---|
-| HaloBasenames (identity, rules, decision log on real Basenames) | `0xB86F39704C191F5FF9D10EF0006530072648F900` |
-| HaloVaultFactory | `0x87b391b8BbDa56190cD8445c68DdE810f8c70baf` |
-| HaloVault implementation | `0x6D5c96FeEEfD014d0936E1aAAf41f551ED39dD81` |
-| HaloRevenue | `0x6c38c9A27212F38128c332FA6C7e84D9169E4c14` |
+| HaloBasenames (identity, rules, decision log on real Basenames) | `0x528e16a9E33d0a1d68a6F3F85255C36128875EDB` |
+| HaloVaultFactory | `0xA175Bb88EB94500F0e587E6e90f5b83247eB9cfF` |
+| HaloVault implementation | `0x1271c97A464D436CbC01e350012cF5916B30B2c6` |
+| HaloRevenue | `0x047cB4b739b8542f3D681752abf2A781859b1b33` |
 | **Basenames Registry (real)** | `0x1493b2567056c2181630115660963E13A8E32735` |
 | **Basenames L2Resolver (real)** | `0x6533C94869D28fAA8dF77cc63f9e2b2D6Cf77eBA` |
 | StockMarket | `0x3bD3794B120Dbe1cbf85d2C870b84DefFC618f14` |
@@ -395,4 +396,4 @@ Calliope and Selene are registered in the official ERC-8004 IdentityRegistry on 
 | SPCX | `0x59D28309FF85B1FcAcD9632d244d88a94494c337` | `0xdaa88156B5e0805A0AaF19EEed75106698efED5B` | ✅ `0x62b80cf0…` |
 | TSLA | `0xd386511a7a72374dA73a6E9A8E7fd59f5b01b8B7` | `0x2De58490401A96989bb18707464EE11b035b029A` | ✅ `0x18da66dd…` |
 
-**Verified live on Basenames:** `halo-demo.basetest.eth` (vault `0xC9d6…cC8f`) → BUY $0.1 NVDAc → `1-calliope.basetest.eth`, shown on base.org (tx `0x665277bb…`). Before that, on the first Basenames contract: `halodemo.basetest.eth` (vault `0x25ee…fb6B`, rules as text records) → BUY $0.25 NVDAc sent by Calliope, signed by Selene, approved by the owner → recorded as `1.calliope.basetest.eth` (tx `0x165e5aa5…`). Then the owner lowered `halo.maxTradeUsd` to `0.2` on the Basename, and the vault refused the next $0.25 buy with `OverTradeLimit`. Earlier, on the first HaloNames registry: `demo7612.halo.eth` → "buy fifty cents of nvidia" → Selene amended to $0.45 (15% cap) → approved → `d1.demo7612.halo.eth`; then "buy twenty cents of apple" → `d2.demo7612.halo.eth`, both with `calliope.` / `selene.` / `you.` / `tx.` records on chain.
+**Verified live on Basenames:** `halo-demo.basetest.eth` (vault `0x04c7…50d9`) → BUY $0.1 NVDAc → `2-calliope.basetest.eth` (tx `0x443e8da3…`); then anyone-can-call `renew` extended it to Dec 2028 (tx `0x854c6f12…`). Earlier: `1-calliope.basetest.eth` (tx `0x665277bb…`), shown on base.org. Before that, on the first Basenames contract: `halodemo.basetest.eth` (vault `0x25ee…fb6B`, rules as text records) → BUY $0.25 NVDAc sent by Calliope, signed by Selene, approved by the owner → recorded as `1.calliope.basetest.eth` (tx `0x165e5aa5…`). Then the owner lowered `halo.maxTradeUsd` to `0.2` on the Basename, and the vault refused the next $0.25 buy with `OverTradeLimit`. Earlier, on the first HaloNames registry: `demo7612.halo.eth` → "buy fifty cents of nvidia" → Selene amended to $0.45 (15% cap) → approved → `d1.demo7612.halo.eth`; then "buy twenty cents of apple" → `d2.demo7612.halo.eth`, both with `calliope.` / `selene.` / `you.` / `tx.` records on chain.

@@ -35,6 +35,7 @@ contract DeployBasenames is Script {
             0x1493b2567056c2181630115660963E13A8E32735, // Basenames Registry (Base Sepolia)
             0x6533C94869D28fAA8dF77cc63f9e2b2D6Cf77eBA, // L2Resolver
             0x49aE3cC2e3AA768B1e5654f5D3C6002144A59581, // RegistrarController
+            0xA0c70ec36c010B55E3C434D6c6EbEEC50c705794, // BaseRegistrar (expiries)
             admin
         );
         HaloVaultFactory factory = new HaloVaultFactory(
@@ -49,6 +50,7 @@ contract DeployBasenames is Script {
             admin
         );
         names.setRegistrar(address(factory));
+        names.setDecisionStart(vm.envOr("DECISION_START", uint256(0))); // continue N-calliope numbering
         for (uint256 s; s < lms.length; s += 60) {
             uint256 n = lms.length - s < 60 ? lms.length - s : 60;
             address[] memory st = new address[](n);

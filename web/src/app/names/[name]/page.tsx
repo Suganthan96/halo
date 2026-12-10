@@ -68,6 +68,15 @@ async function NameCard({ params }: { params: Promise<{ name: string }> }) {
       ),
     ],
     ["Address", <Addr key="a" a={v.addr} />],
+    ...(v.expires
+      ? ([[
+          "Expires",
+          <span key="x">
+            {new Date(v.expires * 1000).toUTCString().slice(5, 16)}
+            {v.expires * 1000 < Date.now() ? " · expired: vaults that trust it refuse to trade" : " · anyone can renew it"}
+          </span>,
+        ]] as [string, React.ReactNode][])
+      : []),
     ["Namehash", <code key="h" className="break-all text-xs">{v.node}</code>],
     ["Resolver", <Addr key="r" a={BASENAMES.resolver} label={`Base L2Resolver ${short(BASENAMES.resolver)}`} />],
   ];

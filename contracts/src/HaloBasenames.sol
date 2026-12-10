@@ -32,6 +32,11 @@ interface IBaseRegistrarController {
     function available(string calldata name) external view returns (bool);
     function registerPrice(string calldata name, uint256 duration) external view returns (uint256);
     function register(RegisterRequest calldata request) external payable;
+    function renew(string calldata name, uint256 duration) external payable;
+}
+
+interface IBaseRegistrar {
+    function nameExpires(uint256 id) external view returns (uint256);
 }
 
 /// @title HaloBasenames
@@ -83,6 +88,7 @@ contract HaloBasenames {
     IBaseRegistry public immutable registry;
     IL2Resolver public immutable resolver;
     IBaseRegistrarController public immutable controller;
+    IBaseRegistrar public immutable baseRegistrar;
     /// @notice namehash("basetest.eth")
     bytes32 public immutable baseNode;
     /// @notice namehash("calliope.basetest.eth"): agent identity and parent of every decision.
@@ -93,6 +99,8 @@ contract HaloBasenames {
     uint256 public constant RULE_DELAY = 24 hours;
     /// @notice Most this contract pays for one user's Basename (5+ letter names cost far less on testnet).
     uint256 public maxNamePrice = 0.002 ether;
+    /// @notice How long new names are registered for. Anyone can extend any HALO name with `renew`.
+    uint256 public nameDuration = 365 days;
 
     // ---------------------------------------------------------------- storage
 
@@ -120,6 +128,7 @@ contract HaloBasenames {
     event RulesQueued(bytes32 indexed node, Rules rules, uint256 readyAt);
     event Paused(bytes32 indexed node, address by);
     event Unpaused(bytes32 indexed node);
+    event Renewed(string label, uint256 duration, uint256 expires);
     event DecisionRecorded(bytes32 indexed user, uint256 indexed id, bytes32 node, string name, bytes32 planHash);
 
     error NotAuthorised();
@@ -130,10 +139,11 @@ contract HaloBasenames {
     error NothingQueued();
     error AlreadySet();
 
-    constructor(address registry_, address resolver_, address controller_, address admin_) {
+    constructor(address registry_, address resolver_, address controller_, address baseRegistrar_, address admin_) {
         registry = IBaseRegistry(registry_);
         resolver = IL2Resolver(resolver_);
         controller = IBaseRegistrarController(controller_);
+        baseRegistrar = IBaseRegistrar(baseRegistrar_);
         baseNode = namehashOf(namehashOf(bytes32(0), "eth"), "basetest");
         calliopeNode = namehashOf(baseNode, "calliope");
         seleneNode = namehashOf(baseNode, "selene");
@@ -158,6 +168,17 @@ contract HaloBasenames {
 
     function setMaxNamePrice(uint256 p) external onlyAdmin {
         maxNamePrice = p;
+    }
+
+    function setNameDuration(uint256 d) external onlyAdmin {
+        if (d < 365 days) revert BadLabel();
+        nameDuration = d;
+    }
+
+    /// @notice Continue numbering after an earlier HALO contract (so `N-calliope` names are never reused).
+    function setDecisionStart(uint256 n) external onlyAdmin {
+        if (decisionTotal != 0) revert AlreadySet();
+        decisionTotal = n;
     }
 
     /// @notice Rotate an agent's key: the new address on calliope/selene.basetest.eth applies to every vault.
@@ -213,13 +234,13 @@ contract HaloBasenames {
         if (vaultOf[node] != address(0)) revert NameTaken();
         if (registry.owner(node) != address(this)) {
             if (!controller.available(label)) revert NameTaken();
-            uint256 price = controller.registerPrice(label, 365 days);
+            uint256 price = controller.registerPrice(label, nameDuration);
             if (price > maxNamePrice) revert NameTooExpensive(price);
             controller.register{value: price}(
                 IBaseRegistrarController.RegisterRequest({
                     name: label,
                     owner: address(this),
-                    duration: 365 days,
+                    duration: nameDuration,
                     resolver: address(resolver),
                     data: new bytes[](0),
                     reverseRecord: false
@@ -252,9 +273,30 @@ contract HaloBasenames {
         a.approvalKey = _parseAddress(resolver.text(node, "halo.approvalKey"));
     }
 
-    /// @notice A vault is paused if its own Basename says so, or if Calliope's does (HALO-wide kill switch).
+    /// @notice A vault is paused if its own Basename says so, if Calliope's does (HALO-wide kill switch), or if any
+    /// name the vault trusts is no longer HALO's: expired (even in the grace period) or taken over by someone else.
+    /// Fails closed, so a lapsed or stolen name can never be used to act.
     function paused(bytes32 node) external view returns (bool) {
+        if (!held(calliopeNode, "calliope") || !held(seleneNode, "selene") || !held(node, labelOf[node])) return true;
         return _isTrue(resolver.text(node, "halo.paused")) || _isTrue(resolver.text(calliopeNode, "halo.paused"));
+    }
+
+    /// @notice True while this contract controls `label.basetest.eth` in Base's registry and the name hasn't expired.
+    function held(bytes32 node, string memory label) public view returns (bool) {
+        return registry.owner(node) == address(this) && expiresAt(label) >= block.timestamp;
+    }
+
+    function expiresAt(string memory label) public view returns (uint256) {
+        return baseRegistrar.nameExpires(uint256(keccak256(bytes(label))));
+    }
+
+    /// @notice Anyone can keep a HALO name alive (agents, users, decisions). Pays Base's renewal fee; the controller
+    /// refunds any excess to this contract.
+    function renew(string calldata label, uint256 duration) external payable {
+        uint256 price = controller.registerPrice(label, duration);
+        if (msg.value < price && address(this).balance < price) revert NameTooExpensive(price);
+        controller.renew{value: price}(label, duration);
+        emit Renewed(label, duration, expiresAt(label));
     }
 
     function pause(bytes32 node) external {
@@ -371,14 +413,14 @@ contract HaloBasenames {
         string memory label = string.concat(id.toString(), "-calliope");
         node = namehashOf(baseNode, label);
         if (registry.owner(node) != address(this)) {
-            uint256 price = controller.available(label) ? controller.registerPrice(label, 365 days) : type(uint256).max;
+            uint256 price = controller.available(label) ? controller.registerPrice(label, nameDuration) : type(uint256).max;
             bool ok;
             if (price <= maxNamePrice && address(this).balance >= price) {
                 try controller.register{value: price}(
                     IBaseRegistrarController.RegisterRequest({
                         name: label,
                         owner: address(this),
-                        duration: 365 days,
+                        duration: nameDuration,
                         resolver: address(resolver),
                         data: new bytes[](0),
                         reverseRecord: false
