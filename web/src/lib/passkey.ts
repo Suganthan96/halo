@@ -131,6 +131,21 @@ export async function signMessageWithPasskey(owner: Address, message: string): P
   return (await p.request({ method: "personal_sign", params: [toHex(message), owner] })) as Hex;
 }
 
+/** Connect Base Account (e.g. the wallet you verified with at verify.base.dev) and return its address. */
+export async function connectBaseAccount(): Promise<Address> {
+  const p = provider();
+  const accts = (await p.request({ method: "eth_requestAccounts" })) as Address[];
+  if (!accts?.[0]) throw new Error("Base Account connection was cancelled.");
+  return accts[0];
+}
+
+/** personal_sign with a Base Account (works on Base Sepolia, unlike transactions). */
+export async function signWithBaseAccount(address: Address, message: string): Promise<Hex> {
+  const p = provider();
+  await p.request({ method: "wallet_switchEthereumChain", params: [{ chainId: numberToHex(CHAIN_ID) }] }).catch(() => {});
+  return (await p.request({ method: "personal_sign", params: [toHex(message), address] })) as Hex;
+}
+
 /**
  * Send calls from the passkey wallet itself (Face ID), for things only the owner may do: change rules,
  * withdraw. Uses EIP-5792 wallet_sendCalls; if NEXT_PUBLIC_PAYMASTER_URL is set, gas is sponsored.
