@@ -114,9 +114,11 @@ export function ListenScreen() {
     lastSpoken.current = { agent, text };
     add(agent, text);
     rec.current?.pause();
+    verifier.current?.pause();
     setMode(agent);
     await speak(agent, text);
     setMode("idle");
+    verifier.current?.resume();
     rec.current?.resume();
   }, []);
 
@@ -276,7 +278,7 @@ export function ListenScreen() {
         setInterim("");
         const approving = Boolean(pendingRef.current) && readDecision(text)?.kind === "approve";
         if (v && score !== null && score < MATCH) {
-          add("you", `“${text}” (not your voice, ignored)`);
+          add("you", `“${text}” (not your voice: match ${Math.round(score * 100)}%, needs ${Math.round(MATCH * 100)}%)`);
           return void say("selene", "That didn't sound like you, so I ignored it.");
         }
         if (approving && (score === null || score < MATCH)) {

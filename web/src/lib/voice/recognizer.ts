@@ -27,7 +27,7 @@ interface SR {
 
 // "Hey Calliope", plus the ways speech recognition often mishears it.
 const WAKE =
-  /\b(?:(?:hey|hi|hay|hello|okay|ok|a)[\s,]+)?(?:calliope|kalliope|caliope|kaliope|calliopy|calli ?ope|callie ?(?:ope|up|op)|cali ?ope|collie ?(?:ope|up)|calypso|kelly ?(?:ope|up|op)|kali ?(?:ope|op)|cal ?e ?ope|caliop|calio|kaliyo?pe|kalyope)\b[\s,.!?]*/i;
+  /\b(?:(?:hey|hi|hay|hello|okay|ok|a)[\s,]+)?(?:calliope|kalliope|caliope|kaliope|calliopy|calli ?ope|callie ?(?:ope|up|op)|cali ?ope|collie ?(?:ope|up)|calypso|kelly ?(?:ope|up|op)|kali ?(?:ope|op)|cal ?e ?ope|caliop|calio|kaliyo?pe|kalyope|kaly?u[gk]|kaliyu[gk]|calyu[gk]|kalyog)\b[\s,.!?]*/i;
 
 export function speechSupported() {
   if (typeof window === "undefined") return false;

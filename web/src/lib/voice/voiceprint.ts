@@ -4,8 +4,11 @@
 
 const STORE = "halo.voiceprint.v2";
 const RATE = 16000;
-/** Cosine similarity at or above this counts as you (the model card's suggested threshold). */
-export const MATCH = 0.86;
+/**
+ * Cosine similarity at or above this counts as you. The model card suggests 0.86 for clean studio audio;
+ * a laptop or phone mic in a room scores lower for the same person, so the bar is set for real mics.
+ */
+export const MATCH = 0.75;
 
 export const voiceIdAvailable = () =>
   typeof window !== "undefined" && typeof Worker !== "undefined" && typeof AudioContext !== "undefined";
@@ -230,13 +233,27 @@ export class VoiceVerifier {
   private buf: Float32Array[] = [];
   private len = 0;
   private untap: (() => void) | null = null;
+  private paused = false;
 
   constructor(private print: Voiceprint) {}
+
+  /** While an agent is speaking: don't record (their voice would be checked as yours). */
+  pause() {
+    this.paused = true;
+  }
+
+  /** After an agent speaks: start fresh, so only what you say next is checked. */
+  resume() {
+    this.buf = [];
+    this.len = 0;
+    this.paused = false;
+  }
 
   static start(ctx: AudioContext, src: MediaStreamAudioSourceNode, print: Voiceprint) {
     const v = new VoiceVerifier(print);
     warmVoiceModel();
     v.untap = tapPcm(ctx, src, (pcm) => {
+      if (v.paused) return;
       v.buf.push(pcm);
       v.len += pcm.length;
       while (v.len > RATE * 10 && v.buf.length > 1) v.len -= v.buf.shift()!.length;
