@@ -175,8 +175,20 @@ export function ListenScreen() {
             flash(`✓ ${done.length > 1 ? `${done.length} buys done` : done[0]}`);
             void refresh();
           }
-        } catch {
-          await say("selene", "I couldn't reach the vault. Nothing moved.");
+        } catch (e) {
+          const msg = (e as Error)?.message ?? "";
+          const keyIsOurs =
+            !approvalKeyRef.current || approvalKeyRef.current.toLowerCase() === deviceAccount().address.toLowerCase();
+          if (!keyIsOurs && /Base Account/.test(msg)) {
+            await say(
+              "selene",
+              "This app isn't the device that set up this vault, so approving needs the owner's passkey, and Base Account can't sign on Base Sepolia. Open HALO in the browser where you created this vault, or create a new vault here with a passkey on this device. Nothing moved.",
+            );
+          } else if (/NotAllowed|cancel|abort|denied|rejected/i.test(msg)) {
+            await say("selene", "The approval was cancelled. Nothing moved.");
+          } else {
+            await say("selene", `That didn't go through${msg ? `: ${msg.split("\n")[0].slice(0, 160)}` : ""}. Nothing moved.`);
+          }
         } finally {
           setMode("idle");
         }
