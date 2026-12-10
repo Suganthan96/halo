@@ -366,12 +366,12 @@ export function ListenScreen() {
     // Android Chrome lets only one thing use the mic; speech recognition needs it more than the level meter.
     const oneMic = /Android/i.test(navigator.userAgent) && speechSupported();
     mic.current = oneMic ? null : new MicLevel();
-    const micOk = mic.current
-      ? withTimeout(
-          mic.current.start().then(() => true, () => false),
-          4000,
-          false,
-        )
+    // The first time, the browser asks for the mic: wait for the answer instead of timing out after 4 s.
+    const micStart = mic.current?.start().then(() => true, () => false);
+    const micOk = micStart
+      ? (navigator.permissions?.query({ name: "microphone" as PermissionName }) ?? Promise.reject())
+          .then((p) => p.state, () => "prompt")
+          .then((st) => withTimeout(micStart, st === "granted" ? 6000 : 60000, false))
       : Promise.resolve(true);
     taps.current = new EarbudTaps(onTap);
     const tapsOk = withTimeout(taps.current.start(), 3000, false);
@@ -418,7 +418,17 @@ export function ListenScreen() {
         setVoiceId("on");
       } else setVoiceId("unsupported"); // e.g. Android: the mic is reserved for speech recognition
     }
-    if (!m) setError('Microphone permission is needed to hear "Hey Calliope". You can still type below.');
+    if (!m) {
+      const st = await navigator.permissions
+        ?.query({ name: "microphone" as PermissionName })
+        .then((p) => p.state)
+        .catch(() => undefined);
+      setError(
+        st === "denied"
+          ? 'Microphone permission is blocked for this app. Allow it in the site settings, or type below.'
+          : "Voice ID couldn't open the mic (another app may be using it). Voice commands still work.",
+      );
+    }
     await say("calliope", "Hi, I'm Calliope. I find ideas and propose moves.");
     await say("selene", "And I'm Selene. I check every idea before it touches your money.");
   };
