@@ -28,6 +28,7 @@ let msgId = 0;
 export function ListenScreen() {
   const [started, setStarted] = useState(false);
   const micChannel = useRef<BroadcastChannel | null>(null);
+  const [viewer, setViewer] = useState<string | null>(null);
   const [mode, setMode] = useState<RingMode>("off");
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [interim, setInterim] = useState("");
@@ -660,13 +661,37 @@ export function ListenScreen() {
             </span>
             {m.text}
             {m.link && (
-              <a href={m.link.href} target="_blank" rel="noreferrer" className="ml-2 underline">
+              <a
+                href={m.link.href}
+                target="_blank"
+                rel="noreferrer"
+                className="ml-2 underline"
+                onClick={(e) => {
+                  // HALO pages open inside this window: a new app window would take the mic.
+                  if (m.link!.href.startsWith("/")) {
+                    e.preventDefault();
+                    setViewer(m.link!.href);
+                  }
+                }}
+              >
                 {m.link.label}
               </a>
             )}
           </div>
         ))}
       </section>
+
+      {viewer && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-white">
+          <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+            <span className="font-mono text-xs text-ink/70">Decision record · still listening</span>
+            <button onClick={() => setViewer(null)} className="rounded-full bg-blue px-4 py-2 font-mono text-xs text-white">
+              Back to HALO
+            </button>
+          </div>
+          <iframe src={viewer} title="Decision record" className="w-full flex-1 border-0" />
+        </div>
+      )}
 
       {ownerPending && (
         <section className="sticky bottom-3 mt-4 rounded-3xl border border-gray-100 bg-white p-5 shadow-[0_8px_30px_rgba(0,0,255,0.08)]">
