@@ -1,31 +1,12 @@
 <div align="center">
 
-# HALO
+<img src="docs/images/logo.svg" alt="HALO" width="240" />
 
 ### Trade stocks with your voice. One AI agent talks, one AI agent says no, and nothing moves until you approve.
 
 **Live app → [halo-one-wine.vercel.app](https://halo-one-wine.vercel.app)** · Base Sepolia · Built for Base **Stocks Maxxing Season** (Agentic Stock Finance)
 
-![HALO landing page](docs/images/landing-hero.png)
-
 </div>
-
----
-
-## Contents
-
-1. [Intro](#1-intro)
-2. [The problem](#2-the-problem)
-3. [The solution](#3-the-solution)
-4. [How it works](#4-how-it-works)
-5. [Basenames for the agents and why](#5-basenames-for-the-agents-and-why)
-6. [The vault and borrowing on Morpho](#6-the-vault-and-borrowing-on-morpho)
-7. [Screenshots](#7-screenshots)
-8. [Deployments, contracts and transaction hashes](#8-deployments-contracts-and-transaction-hashes)
-9. [Why this matters for Base](#9-why-this-matters-for-base)
-10. [Code map](#10-code-map)
-11. [Run it yourself](#11-run-it-yourself)
-12. [What is real and what is testnet-only](#12-what-is-real-and-what-is-testnet-only)
 
 ---
 
