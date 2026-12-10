@@ -10,7 +10,7 @@ import { briefing } from "@/lib/briefing";
  */
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
-  if (secret && req.headers.get("authorization") !== `Bearer ${secret}`) {
+  if ((secret || process.env.VERCEL) && (!secret || req.headers.get("authorization") !== `Bearer ${secret}`)) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
   const subs = await allSubs();

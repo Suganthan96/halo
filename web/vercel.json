@@ -1,6 +1,7 @@
 {
-  "crons": [
-    { "path": "/api/cron/mirror", "schedule": "*/5 * * * *" },
-    { "path": "/api/cron/alerts", "schedule": "*/2 * * * *" }
-  ]
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "mirror-prices": { "schedule": "*/15 * * * *", "path": "/api/cron/mirror", "requestMethod": "GET" },
+    "selene-alerts": { "schedule": "*/15 * * * *", "path": "/api/cron/alerts", "requestMethod": "GET" }
+  }
 }
