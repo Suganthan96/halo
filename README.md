@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/logo.svg" alt="HALO" width="240" />
+<img src="docs/images/logo.svg" alt="HALO" width="520" />
 
 ### Trade stocks with your voice. One AI agent talks, one AI agent says no, and nothing moves until you approve.
 
