@@ -1,10 +1,14 @@
 import { connection } from "next/server";
 import { getStocks } from "@/lib/stocks";
 
+const FAMOUS = ["AAPL", "NVDA", "TSLA", "MSFT", "AMZN", "GOOGL", "META", "NFLX", "AMD", "PLTR", "KO", "MCD", "UBER", "PYPL", "HOOD"];
+
 /** Live Coinbase NAV ticker + grid of the stocks HALO trades (server component). */
 export async function LiveStocks() {
   await connection();
-  const stocks = (await getStocks()).filter((s) => s.halo && s.price);
+  const all = (await getStocks()).filter((s) => s.halo && s.price);
+  // The landing page shows a few names everyone knows; the app lists all of them.
+  const stocks = FAMOUS.map((t) => all.find((s) => s.symbol === `${t}c`)).filter((s) => s !== undefined);
   const row = [...stocks, ...stocks];
   return (
     <>
@@ -40,6 +44,11 @@ export async function LiveStocks() {
           </li>
         ))}
       </ul>
+      <p className="mt-6 text-center font-mono text-sm">
+        <a href="/app/stocks" className="text-blue underline decoration-dotted underline-offset-4 hover:decoration-solid">
+          + {all.length - stocks.length} more stocks in the app →
+        </a>
+      </p>
     </>
   );
 }
