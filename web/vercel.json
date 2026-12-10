@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
   "schedules": {
     "mirror-prices": { "schedule": "*/15 * * * *", "path": "/api/cron/mirror", "requestMethod": "GET" },
     "selene-alerts": { "schedule": "*/15 * * * *", "path": "/api/cron/alerts", "requestMethod": "GET" }
