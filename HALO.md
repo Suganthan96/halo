@@ -359,6 +359,8 @@ Calliope and Selene are registered in the official ERC-8004 IdentityRegistry on 
 
 `GET /api/x402/brief?vault=0x…` sells Calliope's live stock brief (Chainlink NAVs of Coinbase tokenized stocks) for $0.01 USDC over x402 v2 (`exact` scheme, Base Sepolia, x402.org facilitator). The `payTo` is per user: `HaloRevenue.boxOf(vault)`, a deterministic CREATE2 RevenueBox that can receive money before it exists. After settlement the server calls `sweep`. The box repays the vault's largest Morpho loan on its behalf and sends the remainder to the vault as cash. Anyone may sweep, because the USDC can only go to the vault or to paying down its own debt. `GET /api/x402/revenue?vault=` lists past sweeps. Buyer agent: `web/scripts/x402-buy.mjs`.
 
+**Prices when the US market is closed.** The vault refuses prices older than 26 hours. While the market is closed (nights, weekends), `web/scripts/mirror-prices.mjs` re-publishes each exchange-priced stock's **last official close** every 6 hours with a fresh timestamp, like a Chainlink heartbeat: the price itself is unchanged and real. It only does this while the market is closed (so a broken quote source during trading hours is never hidden) and never for a close older than 4 days. Chainlink NAV stocks need no heartbeat: Coinbase's NAV feeds keep updating.
+
 ## Deployed on Base Sepolia (chain 84532)
 
 | Contract | Address |

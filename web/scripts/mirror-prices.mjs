@@ -41,6 +41,19 @@ async function multipliers() {
   return m;
 }
 
+const HEARTBEAT_S = 6 * 3600; // re-confirm a closed market's last price every 6 hours
+const MAX_CLOSE_AGE_S = 4 * 86400; // never re-publish a "close" older than 4 days (long weekend + margin)
+
+/** NYSE regular session: Mon–Fri 9:30–16:00 New York time (holidays count as open, so no heartbeat then). */
+function usMarketOpen(d) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "numeric", hourCycle: "h23" })
+      .formatToParts(d).map((x) => [x.type, x.value]),
+  );
+  const mins = Number(p.hour) * 60 + Number(p.minute);
+  return !["Sat", "Sun"].includes(p.weekday) && mins >= 570 && mins < 960;
+}
+
 async function quote(ticker) {
   const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${ticker.replace(".", "-")}?interval=1d&range=1d`, {
     headers: { "user-agent": "Mozilla/5.0" },
@@ -71,12 +84,21 @@ async function market() {
     Promise.all(list.map(([, s]) => sepolia.readContract({ address: s.feed, abi, functionName: "latestRoundData" }).then((r) => r[3]).catch(() => 0n))),
   ]);
   const now = Math.floor(Date.now() / 1000);
+  const closed = !usMarketOpen(new Date());
   const up = [];
+  let beats = 0;
   list.forEach(([t, s], i) => {
     const q = quotes[i];
-    if (!q || BigInt(q.at) <= mirrored[i] || q.at > now + 60) return;
-    const nav = q.price * (mult[t] ?? 1);
-    up.push({ t, feed: s.feed, answer: BigInt(Math.round(nav * 1e8)), at: BigInt(q.at) });
+    if (!q || q.at > now + 60) return;
+    const answer = BigInt(Math.round(q.price * (mult[t] ?? 1) * 1e8));
+    if (BigInt(q.at) > mirrored[i]) {
+      up.push({ t, feed: s.feed, answer, at: BigInt(q.at) }); // a new real price
+    } else if (closed && Number(mirrored[i]) < now - HEARTBEAT_S && now - q.at < MAX_CLOSE_AGE_S) {
+      // Heartbeat: the market is closed, so the last close IS the current price. Re-publish it with a fresh
+      // timestamp (as Chainlink heartbeats do), so the 26 h staleness guard doesn't block trading all weekend.
+      up.push({ t, feed: s.feed, answer, at: BigInt(now) });
+      beats++;
+    }
   });
   const missing = list.filter((_, i) => !quotes[i]).map(([t]) => t);
   if (missing.length) console.log(`no quote: ${missing.join(" ")}`);
@@ -88,7 +110,11 @@ async function market() {
     });
     await sepolia.waitForTransactionReceipt({ hash });
   }
-  console.log(`market prices: ${up.length}/${list.length} updated${up.length ? ` (e.g. ${up[0].t} $${(Number(up[0].answer) / 1e8).toFixed(2)})` : ""}`);
+  console.log(
+    `market prices: ${up.length - beats}/${list.length} new` +
+      (beats ? `, ${beats} heartbeat (market closed, last close re-confirmed)` : "") +
+      (up.length ? ` (e.g. ${up[0].t} $${(Number(up[0].answer) / 1e8).toFixed(2)})` : ""),
+  );
 }
 
 async function once() {
