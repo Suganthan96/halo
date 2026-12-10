@@ -13,7 +13,17 @@ export function TabBar() {
   const path = usePathname();
   return (
     <nav className="sticky top-0 z-20 border-b border-gray-100 bg-white/90 backdrop-blur">
-      <div className="mx-auto flex max-w-xl gap-1 px-5 py-2 font-mono text-xs">
+      <Link
+        href="/"
+        aria-label="HALO home"
+        className="absolute left-4 top-1/2 flex -translate-y-1/2 items-center gap-2 font-mono text-base tracking-tight text-ink hover:text-blue sm:left-6"
+      >
+        <span className="inline-block h-3.5 w-3.5 rounded-full border-[3px] border-blue transition-transform duration-500 hover:rotate-180" />
+        <span className="hidden sm:inline">
+          HALO<span className="text-blue">.</span>
+        </span>
+      </Link>
+      <div className="mx-auto flex max-w-xl justify-center gap-1 px-5 py-2 font-mono text-xs sm:justify-start">
         {TABS.map((t) => (
           <Link
             key={t.href}
