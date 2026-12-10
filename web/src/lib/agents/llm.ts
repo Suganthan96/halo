@@ -42,8 +42,21 @@ export async function chatJson<T>(agent: AgentProvider, messages: Msg[], timeout
     body.model = models[0];
   }
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  let t: ReturnType<typeof setTimeout> | undefined;
+  // Hard deadline: aborting alone doesn't always end a response OpenRouter is holding open, so race a timer too.
+  const deadline = new Promise<never>((_, reject) => {
+    t = setTimeout(() => {
+      ctrl.abort();
+      reject(new Error(`${agent}: no answer in ${timeoutMs / 1000}s`));
+    }, timeoutMs);
+  });
   try {
+    return await Promise.race([deadline, call()]);
+  } finally {
+    clearTimeout(t);
+  }
+
+  async function call(): Promise<{ data: T; model: string }> {
     const res = await fetch(p.url, {
       method: "POST",
       signal: ctrl.signal,
@@ -64,7 +77,5 @@ export async function chatJson<T>(agent: AgentProvider, messages: Msg[], timeout
     }
     const raw = json.choices[0].message.content.trim().replace(/^```(?:json)?\s*|\s*```$/g, "");
     return { data: JSON.parse(raw) as T, model: json.model ?? models[0] };
-  } finally {
-    clearTimeout(t);
   }
 }

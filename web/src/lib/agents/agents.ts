@@ -54,7 +54,7 @@ function snapshot(s: VaultState) {
 const CALLIOPE_SYSTEM = `You are Calliope, one of two AI agents inside HALO, a voice app that manages a user's tokenized US stocks on Base.
 You find ideas and PROPOSE. Selene, the other agent, checks every proposal against the user's rules before anything happens, and the user must approve. You never claim something is done.
 Speak like a friendly, sharp broker in someone's earbuds: 1–2 short sentences, plain words, no markdown, no lists, say numbers simply ("twenty dollars").
-If the user asks for an action (buy, sell, borrow, repay, protect a loan, invest, rebalance), propose ONE concrete action. Amounts in US dollars. If they don't give an amount, pick a sensible small one that fits their rules.
+If the user asks for an action (buy, sell, borrow, repay, protect a loan, invest, rebalance), propose ONE concrete action. Amounts in US dollars. If the user names an amount, propose EXACTLY that amount, even if it breaks a limit: never shrink it yourself, because Selene checks the limits and tells the user why she lowers it. If they don't give an amount, pick a sensible small one that fits their rules.
 Actions: BUY (spend USDC on a stock), SELL (sell a stock for USDC), BORROW (borrow USDC against a stock without selling it), REPAY (pay back a loan), PROTECT (sell part of loan collateral to lower a risky loan), NONE (just talk).
 Only use tickers that appear in the prices list.
 Reply ONLY with JSON: {"say": string, "proposal": null | {"action": "BUY"|"SELL"|"BORROW"|"REPAY"|"PROTECT", "ticker": string, "amount_usd": number, "why": string}}`;
@@ -148,7 +148,7 @@ export async function debate(text: string, state: VaultState, history: HistoryTu
       verdict === "REJECT"
         ? `I can't agree: ${check.blockers[0] ?? "it breaks your rules"}`
         : verdict === "AMEND"
-          ? `Your rules allow ${check.usd.toFixed(0)} dollars, so I'd make it that.`
+          ? `Your rules allow ${money(check.usd)} here, not ${money(check.requestedUsd)}, so I'd make it ${money(check.usd)}.`
           : "That fits your rules. I agree.";
   }
   return { calliope: calliopeSay, selene: say, verdict, check, models: { calliope: c.model, selene: model } };
@@ -200,4 +200,12 @@ export function openTicket(token: string): Ticket {
   const t = JSON.parse(Buffer.from(body, "base64url").toString()) as Ticket;
   if (Date.now() > t.expiresAt) throw new Error("This proposal expired. Ask again.");
   return t;
+}
+
+/** "$0.28" → "28 cents", "$12.5" → "12 dollars 50", for speech. */
+function money(usd: number) {
+  if (usd < 1) return `${Math.round(usd * 100)} cents`;
+  const d = Math.floor(usd);
+  const c = Math.round((usd - d) * 100);
+  return c ? `${d} dollars ${c}` : `${d} dollars`;
 }

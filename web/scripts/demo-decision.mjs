@@ -24,14 +24,14 @@ const send = async (a, req) => {
   return { h, r };
 };
 
-let vault = await pub.readContract({ address: dep.factory, abi: haloFactoryAbi, functionName: "vaultOfOwner", args: [owner.address] });
+let vault = process.env.VAULT ?? (await pub.readContract({ address: dep.factory, abi: haloFactoryAbi, functionName: "vaultOfOwner", args: [owner.address] }));
 if (/^0x0+$/.test(vault)) {
   const { h } = await send(owner, { address: dep.factory, abi: haloFactoryAbi, functionName: "createVault", args: [LABEL, owner.address] });
   vault = await pub.readContract({ address: dep.factory, abi: haloFactoryAbi, functionName: "vaultOfOwner", args: [owner.address] });
   console.log(`created ${LABEL}.basetest.eth → vault ${vault}  tx ${h}`);
 }
-const fund = BigInt(process.env.FUND ?? "2000000");
-if ((await pub.readContract({ address: dep.usdc, abi: erc20, functionName: "balanceOf", args: [vault] })) < fund / 2n) {
+const fund = BigInt(process.env.FUND ?? (process.env.VAULT ? "0" : "2000000"));
+if (fund > 0n && (await pub.readContract({ address: dep.usdc, abi: erc20, functionName: "balanceOf", args: [vault] })) < fund / 2n) {
   const { h } = await send(owner, { address: dep.usdc, abi: erc20, functionName: "transfer", args: [vault, fund] });
   console.log(`funded vault with ${Number(fund) / 1e6} USDC  tx ${h}`);
 }
@@ -44,7 +44,7 @@ const memo = {
   calliope: `Buy $${Number(amount) / 1e6} of ${ticker} with idle cash.`,
   seleneVerdict: "AGREE",
   selene: "Within every rule on your Basename: trade, daily, position and passkey limits.",
-  approval: "passkey (owner)",
+  approval: process.env.VAULT ? "device key (direct test)" : "passkey (owner)",
 };
 const h = (s) => keccak256(toBytes(s));
 const memoHash = keccak256(encodeAbiParameters(Array(5).fill({ type: "bytes32" }),
