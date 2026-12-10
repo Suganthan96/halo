@@ -70,6 +70,18 @@ export async function speak(
   });
 }
 
+/**
+ * iOS only lets a page speak if the first speak() happens inside a tap. Call this synchronously
+ * from the click handler, before any await.
+ */
+export function unlockSpeech() {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  const u = new SpeechSynthesisUtterance(" ");
+  u.volume = 0;
+  window.speechSynthesis.speak(u);
+  void loadVoices();
+}
+
 export function stopSpeaking() {
   if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
 }

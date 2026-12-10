@@ -6,7 +6,7 @@ import { type RingMode } from "@/components/halo-ring";
 import { AgentBots } from "@/components/agent-bots";
 import { DotText } from "@/components/dot-text";
 import { WakeRecognizer, speechSupported } from "@/lib/voice/recognizer";
-import { speak, stopSpeaking } from "@/lib/voice/tts";
+import { speak, stopSpeaking, unlockSpeech } from "@/lib/voice/tts";
 import { EarbudTaps, type Tap } from "@/lib/voice/earbuds";
 import { MicLevel } from "@/lib/voice/mic-level";
 import { newCode, readDecision } from "@/lib/approval";
@@ -304,6 +304,7 @@ export function ListenScreen() {
 
 
   const start = async () => {
+    unlockSpeech(); // must run inside the tap, before any await (iOS)
     setError(null);
     setStarted(true);
     setMode("idle");
@@ -311,12 +312,16 @@ export function ListenScreen() {
       Promise.race([p, new Promise<T>((r) => setTimeout(() => r(fallback), ms))]);
 
     // Mic level (for the ring), earbud taps and wake word start side by side; none can block the others.
-    mic.current = new MicLevel();
-    const micOk = withTimeout(
-      mic.current.start().then(() => true, () => false),
-      4000,
-      false,
-    );
+    // Android Chrome lets only one thing use the mic; speech recognition needs it more than the level meter.
+    const oneMic = /Android/i.test(navigator.userAgent) && speechSupported();
+    mic.current = oneMic ? null : new MicLevel();
+    const micOk = mic.current
+      ? withTimeout(
+          mic.current.start().then(() => true, () => false),
+          4000,
+          false,
+        )
+      : Promise.resolve(true);
     taps.current = new EarbudTaps(onTap);
     const tapsOk = withTimeout(taps.current.start(), 3000, false);
 
@@ -329,6 +334,10 @@ export function ListenScreen() {
           if (pendingRef.current) void handleCommand(t);
         },
         onError: (m) => setError(m),
+        onMicBusy: () => {
+          mic.current?.stop();
+          mic.current = null;
+        },
       });
       rec.current.start();
     } else {

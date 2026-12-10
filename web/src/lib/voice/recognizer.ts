@@ -46,7 +46,14 @@ export type RecognizerEvents = {
   /** Any final phrase while armed (used for "confirm 47" without the wake word) */
   onPhrase?: (text: string) => void;
   onError?: (msg: string) => void;
+  /** The mic is held by something else (Android allows one user): free it so recognition can run */
+  onMicBusy?: () => void;
 };
+
+/** Brave hides itself from the user agent but adds navigator.brave. */
+export function isBrave() {
+  return typeof navigator !== "undefined" && "brave" in navigator;
+}
 
 export class WakeRecognizer {
   private sr: SR | null = null;
@@ -54,6 +61,8 @@ export class WakeRecognizer {
   private paused = false;
   private awake = false;
   private wakeTimer: ReturnType<typeof setTimeout> | null = null;
+  private errors: number[] = []; // recent error times, to stop restart loops
+  private heard = false; // got at least one result (the speech service works here)
 
   constructor(private ev: RecognizerEvents) {}
 
@@ -72,18 +81,31 @@ export class WakeRecognizer {
     sr.interimResults = true;
     sr.onresult = (e) => this.handle(e);
     sr.onerror = (e) => {
+      // "no-speech" and "aborted" are normal (silence, or we paused while an agent talks).
+      if (e.error === "no-speech" || e.error === "aborted") return;
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
-        this.running = false;
-        this.ev.onError?.("Microphone permission was blocked.");
+        return this.fail(
+          isBrave() && e.error === "service-not-allowed"
+            ? "Brave blocks the browser's speech service, so voice input can't work here. Use Chrome or Safari, or type below."
+            : "Microphone permission was blocked. Allow the mic for this site, or type below.",
+        );
       }
+      if (e.error === "network" && !this.heard) {
+        // Brave (and some Chromium builds) expose the API but have no speech service behind it.
+        return this.fail(
+          isBrave()
+            ? "Brave blocks the browser's speech service, so voice input can't work here. Use Chrome or Safari, or type below."
+            : "The speech service can't be reached. Check your connection, or type below.",
+        );
+      }
+      if (e.error === "audio-capture") this.ev.onMicBusy?.();
+      const now = Date.now();
+      this.errors = [...this.errors.filter((t) => now - t < 10_000), now];
+      if (this.errors.length >= 5) this.fail(`Voice input keeps failing (${e.error}). You can type below.`);
     };
     // Chrome stops after silence; keep it alive while running.
     sr.onend = () => {
-      if (this.running && !this.paused) {
-        try {
-          sr.start();
-        } catch {}
-      }
+      if (this.running && !this.paused) this.restart(sr);
     };
     this.sr = sr;
     this.running = true;
@@ -108,9 +130,23 @@ export class WakeRecognizer {
   resume() {
     if (!this.running || !this.paused) return;
     this.paused = false;
+    if (this.sr) this.restart(this.sr);
+  }
+
+  /** start() can throw while the previous session is still closing; try again shortly. */
+  private restart(sr: SR, tries = 0) {
+    if (!this.running || this.paused || this.sr !== sr) return;
     try {
-      this.sr?.start();
-    } catch {}
+      sr.start();
+    } catch {
+      if (tries < 5) setTimeout(() => this.restart(sr, tries + 1), 250 * (tries + 1));
+    }
+  }
+
+  private fail(msg: string) {
+    this.running = false;
+    this.sr?.abort();
+    this.ev.onError?.(msg);
   }
 
   /** Treat the next phrase as a command without a wake word (e.g. after a question). */
@@ -125,6 +161,7 @@ export class WakeRecognizer {
   }
 
   private handle(e: SREvent) {
+    this.heard = true;
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const res = e.results[i];
       const text = res[0].transcript.trim();

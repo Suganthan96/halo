@@ -6,10 +6,12 @@ export class MicLevel {
   private data: Uint8Array<ArrayBuffer> | null = null;
 
   async start() {
+    // Create the AudioContext inside the tap (before any await) so Safari/iOS don't start it suspended.
+    this.ctx = new AudioContext();
     this.stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     });
-    this.ctx = new AudioContext();
+    if (this.ctx.state === "suspended") await this.ctx.resume().catch(() => {});
     this.analyser = this.ctx.createAnalyser();
     this.analyser.fftSize = 256;
     this.ctx.createMediaStreamSource(this.stream).connect(this.analyser);
