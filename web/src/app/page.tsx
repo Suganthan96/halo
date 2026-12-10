@@ -145,7 +145,17 @@ export default function Home() {
                 <div className="w-[min(100%,320px)]">
                   <DotText text={a.name} dot={7} gap={2} color="currentColor" />
                 </div>
-                <p className="mt-6 font-mono text-xs opacity-80">{a.ens} · {a.model}</p>
+                <p className="mt-6 font-mono text-xs opacity-80">
+                  <a
+                    href={`https://www.base.org/name/${a.ens}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline decoration-dotted underline-offset-4 hover:opacity-100 hover:decoration-solid"
+                  >
+                    {a.ens} ↗
+                  </a>{" "}
+                  · {a.model}
+                </p>
                 <a
                   href={`/agents/${a.name.toLowerCase()}`}
                   className="mt-2 inline-block w-fit rounded-full border border-current px-2.5 py-0.5 font-mono text-[11px] opacity-90 hover:opacity-100"
