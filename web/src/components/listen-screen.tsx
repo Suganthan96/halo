@@ -8,6 +8,8 @@ import { DotText } from "@/components/dot-text";
 import { WakeRecognizer, speechSupported } from "@/lib/voice/recognizer";
 import { speak, stopSpeaking, unlockSpeech } from "@/lib/voice/tts";
 import { EarbudTaps, type Tap } from "@/lib/voice/earbuds";
+import { MATCH, savedVoiceprint, voiceIdAvailable, VoiceVerifier } from "@/lib/voice/voiceprint";
+import { VoiceSetup } from "@/components/voice-setup";
 import { MicLevel } from "@/lib/voice/mic-level";
 import { newCode, readDecision } from "@/lib/approval";
 import type { OwnerActionView, AgentName, ExecuteResponse, Proposal, TalkResponse } from "@/lib/types";
@@ -32,6 +34,8 @@ export function ListenScreen() {
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [earbuds, setEarbuds] = useState(false);
+  const verifier = useRef<VoiceVerifier | null>(null);
+  const [voiceId, setVoiceId] = useState<"off" | "on" | "starting" | "unsupported">("off");
   const [typed, setTyped] = useState("");
   const [now, setNow] = useState(0);
   const [preview, setPreview] = useState(false);
@@ -251,15 +255,33 @@ export function ListenScreen() {
   );
 
   const handleCommand = useCallback(
-    async (text: string) => {
+    async (text: string, by: "voice" | "typed" = "typed") => {
       if (busy.current) return;
+      // Voice ID: once you've enrolled, other voices can't give orders or approve.
+      if (by === "voice" && voiceIdAvailable() && savedVoiceprint()) {
+        const v = verifier.current;
+        const score = v ? await v.check() : null;
+        const approving = Boolean(pendingRef.current) && readDecision(text)?.kind === "approve";
+        if (v && score !== null && score < MATCH) {
+          add("you", `“${text}” (not your voice, ignored)`);
+          return void say("selene", "That didn't sound like you, so I ignored it.");
+        }
+        if (approving && (score === null || score < MATCH)) {
+          return void say(
+            "selene",
+            v
+              ? "I couldn't hear enough to be sure it was you. Tap approve or double-tap."
+              : "I can't check your voice on this device, so tap approve or double-tap.",
+          );
+        }
+      }
       // While a proposal is waiting, phrases are read as decisions first.
       if (pendingRef.current) {
         const d = readDecision(text);
         if (d?.kind === "reject") return void decide(false, "voice");
         if (d?.kind === "approve") {
           if (d.code === pendingRef.current.code) return void decide(true, `said "confirm ${d.code}"`);
-          return void say("selene", `That code doesn't match. Say confirm ${pendingRef.current.code}.`);
+          return void say("selene", "That code doesn't match. Say confirm and the code on your screen.");
         }
       }
       busy.current = true;
@@ -289,7 +311,7 @@ export function ListenScreen() {
             "selene",
             data.proposal.needsPasskey
               ? "This one is over your limit, so approve it with Face ID."
-              : `To approve, double-tap, press approve, or say confirm ${code}.`,
+              : "To approve, double-tap, press approve, or say confirm and the code on your screen.",
           );
         }
       } catch {
@@ -329,12 +351,14 @@ export function ListenScreen() {
       rec.current = new WakeRecognizer({
         onWake: () => setMode("hearing"),
         onInterim: (t) => setInterim(t),
-        onCommand: (t) => void handleCommand(t),
+        onCommand: (t) => void handleCommand(t, "voice"),
         onPhrase: (t) => {
-          if (pendingRef.current) void handleCommand(t);
+          if (pendingRef.current) void handleCommand(t, "voice");
         },
         onError: (m) => setError(m),
         onMicBusy: () => {
+          void verifier.current?.stop();
+          verifier.current = null;
           mic.current?.stop();
           mic.current = null;
         },
@@ -346,6 +370,21 @@ export function ListenScreen() {
 
     const [m, t] = await Promise.all([micOk, tapsOk]);
     setEarbuds(t);
+    const profile = savedVoiceprint();
+    if (profile && voiceIdAvailable()) {
+      const ctx = mic.current?.context;
+      const src = mic.current?.source;
+      if (m && ctx && src) {
+        setVoiceId("starting");
+        VoiceVerifier.start(ctx, src, profile).then(
+          (v) => {
+            verifier.current = v;
+            setVoiceId("on");
+          },
+          () => setVoiceId("unsupported"),
+        );
+      } else setVoiceId("unsupported"); // e.g. Android: the mic is reserved for speech recognition
+    }
     if (!m) setError('Microphone permission is needed to hear "Hey Calliope". You can still type below.');
     await say("calliope", "Hi, I'm Calliope. I find ideas and propose moves.");
     await say("selene", "And I'm Selene. I check every idea before it touches your money.");
@@ -402,6 +441,7 @@ export function ListenScreen() {
     () => () => {
       rec.current?.stop();
       taps.current?.stop();
+      void verifier.current?.stop();
       mic.current?.stop();
       stopSpeaking();
     },
@@ -429,6 +469,14 @@ export function ListenScreen() {
         <div className="flex items-center gap-2 font-mono text-xs">
           {preview && <span className="rounded-full bg-lavender px-2 py-1 text-blue">PREVIEW AGENTS</span>}
           {clock && <span className="hidden rounded-full bg-blue-50 px-2 py-1 text-blue sm:inline">{clock}</span>}
+          {voiceId !== "off" && (
+            <span
+              className={`rounded-full px-2 py-1 ${voiceId === "on" ? "bg-blue text-white" : "border border-gray-100 text-gray-500"}`}
+              title={voiceId === "unsupported" ? "Voice ID can't run here; approve with taps or buttons" : "Only your voice can give orders"}
+            >
+              {voiceId === "on" ? "Voice ID on" : voiceId === "starting" ? "Voice ID…" : "Voice ID: tap to approve"}
+            </span>
+          )}
           <span className="rounded-full border border-gray-100 px-2 py-1 text-gray-500">
             {earbuds ? "🎧 Taps on" : "🎧 Taps off"}
           </span>
@@ -453,6 +501,7 @@ export function ListenScreen() {
             Start listening
           </button>
         )}
+        {!started && voiceIdAvailable() && <VoiceSetup />}
         {clock && <p className="font-mono text-xs text-gray-500 sm:hidden">{clock}</p>}
         {error && <p className="text-center text-sm text-danger">{error}</p>}
       </section>

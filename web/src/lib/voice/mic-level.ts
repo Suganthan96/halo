@@ -4,6 +4,11 @@ export class MicLevel {
   private ctx: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
   private data: Uint8Array<ArrayBuffer> | null = null;
+  /** The mic as an audio node, for Voice ID to listen alongside. */
+  source: MediaStreamAudioSourceNode | null = null;
+  get context() {
+    return this.ctx;
+  }
 
   async start() {
     // Create the AudioContext inside the tap (before any await) so Safari/iOS don't start it suspended.
@@ -14,7 +19,8 @@ export class MicLevel {
     if (this.ctx.state === "suspended") await this.ctx.resume().catch(() => {});
     this.analyser = this.ctx.createAnalyser();
     this.analyser.fftSize = 256;
-    this.ctx.createMediaStreamSource(this.stream).connect(this.analyser);
+    this.source = this.ctx.createMediaStreamSource(this.stream);
+    this.source.connect(this.analyser);
     this.data = new Uint8Array(new ArrayBuffer(this.analyser.fftSize));
   }
 
@@ -44,5 +50,6 @@ export class MicLevel {
     this.stream = null;
     this.ctx = null;
     this.analyser = null;
+    this.source = null;
   }
 }

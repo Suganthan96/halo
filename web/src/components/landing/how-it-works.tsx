@@ -24,7 +24,7 @@ const STEPS: { title: string; body: string; lines: Line[] }[] = [
     title: "You approve",
     body: "Tap Approve, double-tap your earbuds, or say the code. Your device signs the exact plan.",
     lines: [
-      { who: "selene", text: "To approve, double-tap or say confirm 47." },
+      { who: "selene", text: "To approve, double-tap or say confirm and the code on your screen." },
       { who: "you", text: "Confirm 47." },
     ],
   },
