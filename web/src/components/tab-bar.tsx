@@ -12,7 +12,7 @@ const TABS = [
 export function TabBar() {
   const path = usePathname();
   return (
-    <nav className="sticky top-0 z-20 border-b border-gray-100 bg-white/90 backdrop-blur">
+    <nav className="sticky top-0 z-20 border-b border-gray-100 bg-white">
       <Link
         href="/"
         aria-label="HALO home"
