@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AgentOrbs } from "@/components/agent-orbs";
+import { AgentBots } from "@/components/agent-bots";
 import type { RingMode } from "@/components/halo-ring";
 
 // The same orbs as the app, playing one exchange on a loop: you talk, Calliope proposes,
@@ -23,7 +23,7 @@ export function OrbsDemo() {
   const getLevel = useCallback(() => (SCRIPT[i].mode === "hearing" ? 0.35 + 0.35 * Math.abs(Math.sin(performance.now() / 140)) : 0.08), [i]);
   return (
     <div className="mx-auto max-w-xl">
-      <AgentOrbs mode={SCRIPT[i].mode} getLevel={getLevel} height={260} />
+      <AgentBots mode={SCRIPT[i].mode} getLevel={getLevel} height={260} />
       <p className="mt-4 h-6 text-center font-mono text-sm text-blue transition-opacity" aria-live="polite">
         {SCRIPT[i].line}
       </p>
