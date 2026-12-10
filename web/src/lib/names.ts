@@ -12,7 +12,7 @@ import { BASENAMES } from "./basenames-const";
  */
 const KEYS = [
   "description", "url", "agent-context", "agent-endpoint[web]", "erc8004",
-  "halo.kind", "halo.user", "halo.vault", "halo.owner", "halo.calliope", "halo.verdict", "halo.selene",
+  "halo.kind", "halo.by", "halo.reason", "halo.user", "halo.vault", "halo.owner", "halo.calliope", "halo.verdict", "halo.selene",
   "halo.approval", "halo.approver", "halo.result", "halo.txhash", "halo.plan", "halo.time", "halo.block",
   "halo.rules", "halo.maxTradeUsd", "halo.maxDailyUsd", "halo.passkeyAboveUsd", "halo.maxPositionPct",
   "halo.maxLoanPct", "halo.allowed", "halo.approvalKey", "halo.agents", "halo.paused", "halo.pendingRulesAt",
@@ -35,7 +35,7 @@ export type NameView = {
   texts: { key: string; value: string }[];
   parent?: string;
   children: string[];
-  kind: "agent" | "user" | "decision" | "other";
+  kind: "agent" | "user" | "decision" | "rejection" | "other";
   agentKey?: "calliope" | "selene";
   /** Owned by HALO's contract (records only HALO's rules logic can write). */
   heldByHalo: boolean;
@@ -93,6 +93,8 @@ export async function readName(raw: string): Promise<NameView> {
   } else if ((labels.length === 3 && /^\d+-calliope$/.test(labels[0])) || (labels.length === 4 && labels[1] === "calliope" && /^\d+$/.test(labels[0]))) {
     view.kind = "decision";
     view.parent = "calliope.basetest.eth";
+  } else if (labels.length === 3 && /^\d+-rejected$/.test(labels[0])) {
+    view.kind = "rejection";
   } else if (labels.length === 3) {
     const vault = await client.readContract({ ...h, functionName: "vaultOf", args: [node] });
     if (vault !== zeroAddress) {

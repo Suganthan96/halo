@@ -54,6 +54,7 @@ async function NameCard({ params }: { params: Promise<{ name: string }> }) {
     agent: "AI agent identity (the vault reads its address record)",
     user: "User vault (rules live in its text records)",
     decision: "Decision record (written by the vault with the trade)",
+    rejection: "Rejection record (a plan Selene or you said no to; nothing moved)",
     other: "Basename",
   }[v.kind];
   const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
@@ -63,6 +64,8 @@ async function NameCard({ params }: { params: Promise<{ name: string }> }) {
       "Registry owner",
       v.heldByHalo ? (
         <span key="o">HALO rules contract <Addr a={dep.names} label={short(dep.names)} /> (no one else can edit these records)</span>
+      ) : v.kind === "rejection" ? (
+        <span key="o">HALO rejection log <Addr a={v.owner} label={short(v.owner)} /> (accepts only Selene's or your signed &ldquo;no&rdquo;)</span>
       ) : (
         <Addr key="o" a={v.owner} />
       ),

@@ -119,19 +119,19 @@ export function VaultPanel({ saved, view, onReset }: { saved: SavedVault; view: 
   const empty = view && view.total < 0.01;
   return (
     <section className="rounded-3xl border border-gray-100 bg-white p-5">
-      <div className="flex items-center justify-between font-mono text-xs text-gray-500">
-        <span className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 font-mono text-xs text-gray-500">
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Link href={nameHref(saved.name)} className="text-blue underline">
             {saved.name}
           </Link>
           <a href={basenameUrl(toBasename(saved.name))} target="_blank" rel="noreferrer" className="hover:text-blue" title="Public Basename on Base Sepolia">
-            {toBasename(saved.name)} ↗
+            base.org ↗
           </a>
           <a href={`https://sepolia.basescan.org/address/${saved.address}`} target="_blank" rel="noreferrer" className="hover:text-blue">
             vault ↗
           </a>
         </span>
-        <span>{view ? `${view.decisions} decisions on chain` : "loading…"}</span>
+        <span className="whitespace-nowrap">{view ? `${view.decisions} decisions on chain` : "loading…"}</span>
       </div>
       {view && (
         <>
