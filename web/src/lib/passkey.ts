@@ -13,6 +13,25 @@ import {
   signInMessage,
 } from "./device-passkey";
 
+/**
+ * New Base Accounts only exist on Base mainnet: on Base Sepolia the wallet has no code, and Base's popup
+ * refuses transactions and typed signatures (base/account-sdk#363). Say so instead of opening it.
+ */
+async function assertBaseAccountCanAct(owner: Address) {
+  const r = await fetch("https://sepolia.base.org", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getCode", params: [owner, "latest"] }),
+  })
+    .then((x) => x.json())
+    .catch(() => null);
+  if (r && (r.result === "0x" || r.result === "0x0")) {
+    throw new Error(
+      "this vault is owned by a Base Account, and Base Account can't send owner transactions on Base Sepolia yet (a Base bug). Create a new vault with a passkey on this device to change rules or withdraw",
+    );
+  }
+}
+
 /** The device passkey, when it is the one that owns `owner`. */
 const deviceFor = (owner: Address) => {
   const d = savedDevicePasskey();
@@ -81,6 +100,7 @@ export async function signInWithDevicePasskey(nonce: string, label: string): Pro
 export async function signPlanWithPasskey(owner: Address, vault: Address, plan: ExecPlan, memo: Memo): Promise<Hex> {
   const d = deviceFor(owner);
   if (d) return deviceSignTypedData(d, typedPlan(vault, plan, memo) as Parameters<typeof deviceSignTypedData>[1]);
+  await assertBaseAccountCanAct(owner);
   const p = provider();
   await p.request({ method: "wallet_switchEthereumChain", params: [{ chainId: numberToHex(CHAIN_ID) }] }).catch(() => {});
   const typed = typedPlan(vault, plan, memo);
@@ -119,6 +139,7 @@ export async function signMessageWithPasskey(owner: Address, message: string): P
 export async function sendCallsWithPasskey(owner: Address, calls: { to: Address; data: Hex }[]): Promise<Hex> {
   const d = deviceFor(owner);
   if (d) return deviceSendCalls(d, calls);
+  await assertBaseAccountCanAct(owner);
   const p = provider();
   await p.request({ method: "wallet_switchEthereumChain", params: [{ chainId: numberToHex(CHAIN_ID) }] }).catch(() => {});
   const paymaster = process.env.NEXT_PUBLIC_PAYMASTER_URL;
