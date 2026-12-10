@@ -41,7 +41,11 @@ function account(d: Pick<DevicePasskey, "publicKey" | "id"> & { address?: Addres
 
 /** Make a new passkey on this device and the smart wallet it controls (deployed by HALO, gas paid). */
 export async function createDeviceOwner(label: string): Promise<DevicePasskey> {
-  const cred = await createWebAuthnCredential({ name: `HALO ${label}`.trim() });
+  // "platform" = this computer's own authenticator (Touch ID on a Mac), not a phone or security key.
+  const cred = await createWebAuthnCredential({
+    name: `HALO ${label}`.trim(),
+    authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "required", requireResidentKey: true, userVerification: "required" },
+  });
   const acct = await account({ id: cred.id, publicKey: cred.publicKey });
   const d: DevicePasskey = { address: acct.address, publicKey: cred.publicKey, id: cred.id };
   const code = await client.getCode({ address: d.address });

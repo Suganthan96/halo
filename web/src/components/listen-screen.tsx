@@ -16,7 +16,7 @@ import type { OwnerActionView, AgentName, ExecuteResponse, Proposal, TalkRespons
 import { Onboard, VaultPanel, type VaultView } from "@/components/vault-panel";
 import { deviceAccount, savedVault, saveVault, signPlan, type SavedVault } from "@/lib/device";
 import { savedOwner, sendCallsWithPasskey, signPlanWithPasskey } from "@/lib/passkey";
-import { adoptDeviceOwner } from "@/lib/device-passkey";
+import { adoptDeviceOwner, savedDevicePasskey } from "@/lib/device-passkey";
 import { marketAnnouncements, marketLine } from "@/lib/voice/clock";
 
 type Msg = { id: number; who: AgentName | "you"; text: string; link?: { href: string; label: string } };
@@ -136,8 +136,10 @@ export function ListenScreen() {
           // (e.g. the vault was opened on another device): the owner can always approve.
           const keyIsOurs =
             !approvalKeyRef.current || approvalKeyRef.current.toLowerCase() === deviceAccount().address.toLowerCase();
-          const usePasskey = Boolean(owner && (p.needsPasskey || !keyIsOurs));
-          const approval = usePasskey ? "passkey (Base Account)" : how;
+          // A vault owned by this device's passkey always confirms with Touch ID / Face ID.
+          const devicePasskey = Boolean(owner && savedDevicePasskey()?.address.toLowerCase() === owner.toLowerCase());
+          const usePasskey = Boolean(owner && (p.needsPasskey || !keyIsOurs || devicePasskey));
+          const approval = usePasskey ? (devicePasskey ? `passkey (Touch ID / Face ID, ${how})` : "passkey (Base Account)") : how;
           // A basket runs its plans one after another under the same approval.
           const execs = [p.exec, ...(p.more ?? [])];
           const done: string[] = [];
