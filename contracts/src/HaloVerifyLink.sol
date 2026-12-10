@@ -11,7 +11,8 @@ import {HaloVerify, ISignerRegistry} from "./HaloVerify.sol";
 /// marks `owner` verified. The attester (HALO's Selene) only relays after checking that the owner signed
 /// "link my verification"; it cannot invent a verification, because the registry check is here.
 /// Same policy as HaloVerify (provider "x", followers >= 0). One X account backs one owner in this
-/// contract; owners verified in the first contract stay verified (`previous`).
+/// contract at a time: linking again moves it to the new owner. Owners verified in the first contract stay
+/// verified (`previous`).
 contract HaloVerifyLink {
     struct Condition {
         string name;
@@ -25,8 +26,10 @@ contract HaloVerifyLink {
 
     mapping(address human => bool) public verified;
     mapping(bytes32 identity => address) public identityOwner;
+    mapping(address owner => bool) public linkedOwner;
 
     event Verified(address indexed human, bytes32 identityHash);
+    event Unlinked(address indexed owner, bytes32 identityHash);
     event Linked(address indexed owner, address indexed verifiedWallet, bytes32 identityHash);
 
     error IdentityUsed();
@@ -64,7 +67,16 @@ contract HaloVerifyLink {
     {
         if (msg.sender != attester) revert NotAttester();
         REGISTRY.verifyVerification(wallet, identityHash, expiration, signature);
+        // Re-linking moves the verification: the X account backs only the newest owner it linked.
+        address old = identityOwner[identityHash];
+        if (old != address(0) && old != owner && linkedOwner[old]) {
+            verified[old] = false;
+            linkedOwner[old] = false;
+            identityOwner[identityHash] = address(0);
+            emit Unlinked(old, identityHash);
+        }
         _mark(owner, identityHash);
+        linkedOwner[owner] = true;
         emit Linked(owner, wallet, identityHash);
     }
 
