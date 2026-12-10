@@ -419,24 +419,44 @@ export function ListenScreen() {
     const [m, t] = await Promise.all([micOk, tapsOk]);
     setEarbuds(t);
     const profile = savedVoiceprint();
-    if (profile && voiceIdAvailable()) {
+    const wantVoiceId = Boolean(profile && voiceIdAvailable());
+    const startVerifier = () => {
       const ctx = mic.current?.context;
       const src = mic.current?.source;
-      if (m && ctx && src) {
-        verifier.current = VoiceVerifier.start(ctx, src, profile);
-        setVoiceId("on");
-      } else setVoiceId("unsupported"); // e.g. Android: the mic is reserved for speech recognition
-    }
-    if (!m) {
-      const st = await navigator.permissions
-        ?.query({ name: "microphone" as PermissionName })
-        .then((p) => p.state)
-        .catch(() => undefined);
-      setError(
-        st === "denied"
-          ? 'Microphone permission is blocked for this app. Allow it in the site settings, or type below.'
-          : `Voice ID couldn't open the mic${micErr ? ` (${micErr})` : " (it didn't answer in time)"}. Voice commands still work.`,
-      );
+      if (!profile || !ctx || !src || verifier.current) return Boolean(verifier.current);
+      verifier.current = VoiceVerifier.start(ctx, src, profile);
+      setVoiceId("on");
+      setError((e) => (e?.startsWith("Voice ID") ? null : e));
+      return true;
+    };
+    if (wantVoiceId && oneMic) setVoiceId("unsupported"); // Android: the mic is reserved for speech recognition
+    else if (wantVoiceId && !(m && startVerifier())) {
+      setVoiceId("unsupported");
+      // Slow or failed mic: start Voice ID as soon as the mic is ready, and retry once if it failed.
+      void (async () => {
+        if (await micStart) return void startVerifier();
+        await new Promise((r) => setTimeout(r, 1500));
+        if (!rec.current) return; // stopped meanwhile
+        mic.current?.stop();
+        mic.current = new MicLevel();
+        const ok = await mic.current.start().then(
+          () => true,
+          (e: unknown) => {
+            micErr = (e as Error)?.name || String(e);
+            return false;
+          },
+        );
+        if (ok && startVerifier()) return;
+        const st = await navigator.permissions
+          ?.query({ name: "microphone" as PermissionName })
+          .then((p) => p.state)
+          .catch(() => undefined);
+        setError(
+          st === "denied"
+            ? "Microphone permission is blocked for this app. Allow it in the site settings, or type below."
+            : `Voice ID couldn't open the mic (${micErr || "no answer"}). Voice commands still work; approve with the button.`,
+        );
+      })();
     }
     await say("calliope", "Hi, I'm Calliope. I find ideas and propose moves.");
     await say("selene", "And I'm Selene. I check every idea before it touches your money.");
