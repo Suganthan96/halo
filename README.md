@@ -42,6 +42,7 @@ On top of that, trading apps are screens full of numbers. Most people want to *s
 
 - **Voice in, one clear proposal out.** Calliope turns what you say into one concrete plan (BUY / SELL / BORROW / REPAY / PROTECT, or a basket).
 - **A second agent whose job is to say no.** Selene runs a checklist in code: price freshness, your per-trade, daily, position and loan limits, loan health, market hours and corporate actions. She **AGREEs**, **AMENDs** (only ever smaller) or **REJECTs**.
+- **Voice ID: only your voice gives orders.** You read 3 phrases once; Microsoft's open WavLM speaker-verification model turns them into a voiceprint on your device (no audio uploaded). Commands and spoken approvals from any other voice are ignored, and the confirm code is shown only on your screen, never spoken.
 - **Three signatures.** Calliope sends, Selene signs (EIP-712), you approve with your device key or Face ID. No single party, human or AI, can move money alone.
 - **Rules enforced on chain.** Your limits are text records on *your* Basename (`halo.maxTradeUsd`, `halo.maxPositionPct`, `halo.maxLoanPct`, …). The vault parses them on **every** trade and reverts if a plan breaks them, whatever the AI said. Tightening applies at once; **loosening waits 24 hours**.
 - **Every decision is a Basename.** `N-calliope.basetest.eth` holds what Calliope proposed, what Selene decided, how you approved, the result and the transaction hash. Rejections become `N-rejected.basetest.eth`. Only the vault (and the rejection log) can write them; no one can edit them.

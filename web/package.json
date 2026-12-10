@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@base-org/account": "^2.6.0",
-    "@picovoice/eagle-web": "3.0.1",
+    "@huggingface/transformers": "4.3.2",
     "@x402/core": "^2.33.0",
     "@x402/evm": "^2.33.0",
     "@x402/fetch": "^2.33.0",

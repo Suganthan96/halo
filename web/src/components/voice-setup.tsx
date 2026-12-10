@@ -1,15 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { forgetVoiceprint, savedVoiceprint, VoiceEnroller } from "@/lib/voice/voiceprint";
+import { ENROLL_PHRASES, forgetVoiceprint, savedVoiceprint, voiceIdAvailable, VoiceEnroller, warmVoiceModel } from "@/lib/voice/voiceprint";
 
 const PHRASES = [
   "Hey Calliope, buy ten cents of Apple and check it against my rules.",
   "Selene, how is my loan doing today, and what did I buy last week?",
   "My vault, my voice. Nothing moves unless I say so.",
-  // Only used if the first three weren't enough.
-  "Calliope proposes, Selene checks, and I decide what happens to my money.",
-  "Read me my portfolio, then tell me how the market closed today.",
 ];
 const MAX_SECONDS = 7;
 
@@ -18,17 +15,22 @@ type Step = "idle" | "opening" | "ready" | "recording" | "learning" | "done" | "
 /** "Add your voice": read three phrases so Calliope and Selene only take orders from you. */
 export function VoiceSetup() {
   const [enrolled, setEnrolled] = useState(false);
+  const [supported, setSupported] = useState(false); // known only in the browser
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>("idle");
   const [i, setI] = useState(0);
   const [pct, setPct] = useState(0);
   const [left, setLeft] = useState(MAX_SECONDS);
   const [msg, setMsg] = useState<string | null>(null);
+  const [model, setModel] = useState(0); // model download %
   const enroller = useRef<VoiceEnroller | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    queueMicrotask(() => setEnrolled(Boolean(savedVoiceprint())));
+    queueMicrotask(() => {
+      setSupported(voiceIdAvailable());
+      setEnrolled(Boolean(savedVoiceprint()));
+    });
     return () => {
       if (timer.current) clearInterval(timer.current);
       void enroller.current?.close();
@@ -43,6 +45,7 @@ export function VoiceSetup() {
     setPct(0);
     const e = new VoiceEnroller();
     enroller.current = e;
+    warmVoiceModel((p) => setModel(Math.round(p)));
     try {
       await e.open();
       setStep("ready");
@@ -60,23 +63,17 @@ export function VoiceSetup() {
     if (!e) return;
     setStep("learning");
     try {
-      const p = await e.finish();
-      setPct(p);
-      if (p >= 100) {
-        await e.save();
+      const done = await e.finish();
+      setPct((done / ENROLL_PHRASES) * 100);
+      if (done >= ENROLL_PHRASES) {
+        e.save();
         await e.close();
         enroller.current = null;
         setEnrolled(true);
         setStep("done");
         return;
       }
-      if (i + 1 >= PHRASES.length) {
-        setMsg("It's still not sure. Find a quieter spot and start again.");
-        setStep("error");
-        void e.close();
-        return;
-      }
-      setI(i + 1);
+      setI(done);
       setStep("ready");
     } catch (err) {
       setMsg(err instanceof Error ? err.message : "That didn't work. Try that phrase again.");
@@ -105,6 +102,7 @@ export function VoiceSetup() {
     setStep("idle");
   };
 
+  if (!supported) return null;
   if (!open) {
     return enrolled ? (
       <p className="font-mono text-xs text-gray-500">
@@ -130,7 +128,6 @@ export function VoiceSetup() {
     );
   }
 
-  const total = Math.max(3, i + 1);
   return (
     <div className="mt-2 w-full rounded-3xl border border-gray-100 bg-white p-5 text-left">
       <div className="flex items-center justify-between font-mono text-xs text-gray-500">
@@ -148,7 +145,7 @@ export function VoiceSetup() {
       ) : (
         <>
           <p className="mt-3 text-sm text-gray-500">
-            Read each phrase in your normal voice, somewhere quiet. Phrase {i + 1} of {total}.
+            Read each phrase in your normal voice, somewhere quiet. Phrase {i + 1} of {ENROLL_PHRASES}.
           </p>
           <p className="mt-3 text-lg text-gray-900">&ldquo;{PHRASES[i]}&rdquo;</p>
           <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-blue-50">
@@ -162,13 +159,15 @@ export function VoiceSetup() {
             ) : (
               <button
                 onClick={record}
-                disabled={step !== "ready"}
+                disabled={step !== "ready" || (model < 100 && i > 0)}
                 className="h-11 rounded-full bg-blue px-6 text-white disabled:opacity-40"
               >
-                {step === "opening" ? "Loading…" : step === "learning" ? "Learning…" : "Record"}
+                {step === "opening" ? "Opening mic…" : step === "learning" ? "Learning…" : "Record"}
               </button>
             )}
-            <span className="font-mono text-xs text-gray-500">{Math.round(pct)}% learned</span>
+            <span className="font-mono text-xs text-gray-500">
+              {model < 100 ? `Loading voice model ${model}% (once, stays on this device)` : `${Math.round(pct)}% learned`}
+            </span>
           </div>
         </>
       )}

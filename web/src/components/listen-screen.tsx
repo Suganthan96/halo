@@ -35,7 +35,7 @@ export function ListenScreen() {
   const [error, setError] = useState<string | null>(null);
   const [earbuds, setEarbuds] = useState(false);
   const verifier = useRef<VoiceVerifier | null>(null);
-  const [voiceId, setVoiceId] = useState<"off" | "on" | "starting" | "unsupported">("off");
+  const [voiceId, setVoiceId] = useState<"off" | "on" | "unsupported">("off");
   const [typed, setTyped] = useState("");
   const [now, setNow] = useState(0);
   const [preview, setPreview] = useState(false);
@@ -357,7 +357,7 @@ export function ListenScreen() {
         },
         onError: (m) => setError(m),
         onMicBusy: () => {
-          void verifier.current?.stop();
+          verifier.current?.stop();
           verifier.current = null;
           mic.current?.stop();
           mic.current = null;
@@ -375,14 +375,8 @@ export function ListenScreen() {
       const ctx = mic.current?.context;
       const src = mic.current?.source;
       if (m && ctx && src) {
-        setVoiceId("starting");
-        VoiceVerifier.start(ctx, src, profile).then(
-          (v) => {
-            verifier.current = v;
-            setVoiceId("on");
-          },
-          () => setVoiceId("unsupported"),
-        );
+        verifier.current = VoiceVerifier.start(ctx, src, profile);
+        setVoiceId("on");
       } else setVoiceId("unsupported"); // e.g. Android: the mic is reserved for speech recognition
     }
     if (!m) setError('Microphone permission is needed to hear "Hey Calliope". You can still type below.');
@@ -441,7 +435,7 @@ export function ListenScreen() {
     () => () => {
       rec.current?.stop();
       taps.current?.stop();
-      void verifier.current?.stop();
+      verifier.current?.stop();
       mic.current?.stop();
       stopSpeaking();
     },
@@ -474,7 +468,7 @@ export function ListenScreen() {
               className={`rounded-full px-2 py-1 ${voiceId === "on" ? "bg-blue text-white" : "border border-gray-100 text-gray-500"}`}
               title={voiceId === "unsupported" ? "Voice ID can't run here; approve with taps or buttons" : "Only your voice can give orders"}
             >
-              {voiceId === "on" ? "Voice ID on" : voiceId === "starting" ? "Voice ID…" : "Voice ID: tap to approve"}
+              {voiceId === "on" ? "Voice ID on" : "Voice ID: tap to approve"}
             </span>
           )}
           <span className="rounded-full border border-gray-100 px-2 py-1 text-gray-500">
@@ -501,7 +495,7 @@ export function ListenScreen() {
             Start listening
           </button>
         )}
-        {!started && voiceIdAvailable() && <VoiceSetup />}
+        {!started && <VoiceSetup />}
         {clock && <p className="font-mono text-xs text-gray-500 sm:hidden">{clock}</p>}
         {error && <p className="text-center text-sm text-danger">{error}</p>}
       </section>
