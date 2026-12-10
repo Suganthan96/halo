@@ -12,7 +12,7 @@ import { MicLevel } from "@/lib/voice/mic-level";
 import { newCode, readDecision } from "@/lib/approval";
 import type { AgentName, ExecuteResponse, Proposal, TalkResponse } from "@/lib/types";
 import { Onboard, VaultPanel, type VaultView } from "@/components/vault-panel";
-import { savedVault, saveVault, signPlan, type SavedVault } from "@/lib/device";
+import { deviceAccount, savedVault, saveVault, signPlan, type SavedVault } from "@/lib/device";
 import { savedOwner, signPlanWithPasskey } from "@/lib/passkey";
 import { marketAnnouncements, marketLine } from "@/lib/voice/clock";
 
@@ -40,6 +40,7 @@ export function ListenScreen() {
   const alertBlock = useRef<string | undefined>(undefined);
   const spokenAlerts = useRef(new Set<string>());
   const vaultRef = useRef<SavedVault | null>(null);
+  const approvalKeyRef = useRef<string | null>(null); // the vault's device approval key, from chain
   const history = useRef<{ who: "you" | AgentName; text: string }[]>([]);
 
   const refresh = useCallback(async () => {
@@ -47,6 +48,7 @@ export function ListenScreen() {
     if (!v) return;
     const r = await fetch(`/api/vault?address=${v.address}`).then((x) => x.json()).catch(() => null);
     if (r && !r.error) {
+      approvalKeyRef.current = r.approvalKey ?? null;
       setView({
         name: r.name,
         usdc: r.usdc,
@@ -114,7 +116,11 @@ export function ListenScreen() {
         setMode("thinking");
         try {
           const owner = savedOwner();
-          const usePasskey = Boolean(p.needsPasskey && owner);
+          // Face ID when the plan needs it, or when this browser's key isn't the vault's approval key
+          // (e.g. the vault was opened on another device): the owner can always approve.
+          const keyIsOurs =
+            !approvalKeyRef.current || approvalKeyRef.current.toLowerCase() === deviceAccount().address.toLowerCase();
+          const usePasskey = Boolean(owner && (p.needsPasskey || !keyIsOurs));
           const approval = usePasskey ? "passkey (Base Account)" : how;
           const memo = { ...p.exec.memo, approval };
           const userSig = usePasskey
