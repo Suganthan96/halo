@@ -4,6 +4,20 @@
 import { createBaseAccountSDK } from "@base-org/account";
 import { numberToHex, toHex, type Address, type Hex } from "viem";
 import { CHAIN_ID, typedPlan, type ExecPlan, type Memo } from "./plan-typed";
+import {
+  createDeviceOwner,
+  deviceSendCalls,
+  deviceSignMessage,
+  deviceSignTypedData,
+  savedDevicePasskey,
+  signInMessage,
+} from "./device-passkey";
+
+/** The device passkey, when it is the one that owns `owner`. */
+const deviceFor = (owner: Address) => {
+  const d = savedDevicePasskey();
+  return d && d.address.toLowerCase() === owner.toLowerCase() ? d : null;
+};
 
 const OWNER = "halo.owner";
 let sdk: ReturnType<typeof createBaseAccountSDK> | undefined;
@@ -45,8 +59,28 @@ export async function signInWithPasskey(nonce: string): Promise<PasskeyProof> {
   return { address: acct.address, ...siwe };
 }
 
+/**
+ * Sign in with a passkey made on this device (Touch ID / Face ID), not Base Account. Creates the
+ * passkey and its smart wallet the first time.
+ */
+export async function signInWithDevicePasskey(nonce: string, label: string): Promise<PasskeyProof> {
+  const d = savedDevicePasskey() ?? (await createDeviceOwner(label));
+  const message = signInMessage(d.address, nonce);
+  const signature = await deviceSignMessage(d, message);
+  const ok = await fetch("/api/auth/verify", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ address: d.address, message, signature }),
+  }).then((r) => r.json());
+  if (!ok.ok) throw new Error(`Couldn’t verify the passkey sign-in (${ok.error}).`);
+  localStorage.setItem(OWNER, d.address);
+  return { address: d.address, message, signature };
+}
+
 /** Approve a plan with the passkey (EIP-712 → the vault checks it with ERC-1271). */
 export async function signPlanWithPasskey(owner: Address, vault: Address, plan: ExecPlan, memo: Memo): Promise<Hex> {
+  const d = deviceFor(owner);
+  if (d) return deviceSignTypedData(d, typedPlan(vault, plan, memo) as Parameters<typeof deviceSignTypedData>[1]);
   const p = provider();
   await p.request({ method: "wallet_switchEthereumChain", params: [{ chainId: numberToHex(CHAIN_ID) }] }).catch(() => {});
   const typed = typedPlan(vault, plan, memo);
@@ -70,6 +104,8 @@ export async function signPlanWithPasskey(owner: Address, vault: Address, plan: 
 
 /** Plain message signature (EIP-191) from the passkey wallet, e.g. the Base Verify SIWE. */
 export async function signMessageWithPasskey(owner: Address, message: string): Promise<Hex> {
+  const d = deviceFor(owner);
+  if (d) return deviceSignMessage(d, message);
   const p = provider();
   await p.request({ method: "wallet_switchEthereumChain", params: [{ chainId: numberToHex(CHAIN_ID) }] }).catch(() => {});
   return (await p.request({ method: "personal_sign", params: [toHex(message), owner] })) as Hex;
@@ -81,6 +117,8 @@ export async function signMessageWithPasskey(owner: Address, message: string): P
  * Resolves with the transaction hash once it is mined.
  */
 export async function sendCallsWithPasskey(owner: Address, calls: { to: Address; data: Hex }[]): Promise<Hex> {
+  const d = deviceFor(owner);
+  if (d) return deviceSendCalls(d, calls);
   const p = provider();
   await p.request({ method: "wallet_switchEthereumChain", params: [{ chainId: numberToHex(CHAIN_ID) }] }).catch(() => {});
   const paymaster = process.env.NEXT_PUBLIC_PAYMASTER_URL;

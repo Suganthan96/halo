@@ -16,6 +16,7 @@ import type { OwnerActionView, AgentName, ExecuteResponse, Proposal, TalkRespons
 import { Onboard, VaultPanel, type VaultView } from "@/components/vault-panel";
 import { deviceAccount, savedVault, saveVault, signPlan, type SavedVault } from "@/lib/device";
 import { savedOwner, sendCallsWithPasskey, signPlanWithPasskey } from "@/lib/passkey";
+import { adoptDeviceOwner } from "@/lib/device-passkey";
 import { marketAnnouncements, marketLine } from "@/lib/voice/clock";
 
 type Msg = { id: number; who: AgentName | "you"; text: string; link?: { href: string; label: string } };
@@ -56,6 +57,12 @@ export function ListenScreen() {
     const r = await fetch(`/api/vault?address=${v.address}`).then((x) => x.json()).catch(() => null);
     if (r && !r.error) {
       approvalKeyRef.current = r.approvalKey ?? null;
+      // Owner actions follow this vault's owner. If it's a device-passkey wallet, this device's synced
+      // passkey can sign for it (public key read from the chain).
+      if (r.owner) {
+        localStorage.setItem("halo.owner", r.owner);
+        void adoptDeviceOwner(r.owner);
+      }
       setView({
         name: r.name,
         usdc: r.usdc,

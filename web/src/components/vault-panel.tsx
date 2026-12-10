@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { createDeviceOwner, savedDevicePasskey, type DevicePasskey } from "@/lib/device-passkey";
 import { basenameUrl, nameHref, toBasename } from "@/lib/names-href";
 
 import { useEffect, useState } from "react";
@@ -9,7 +10,7 @@ import { deviceAccount, saveVault, type SavedVault } from "@/lib/device";
 import { VerifyX } from "@/components/verify-x";
 import { DotCity } from "@/components/dot-city";
 import { PushAlerts } from "@/components/push-alerts";
-import { prefetchNonce, signInWithPasskey, type PasskeyProof } from "@/lib/passkey";
+import { prefetchNonce, signInWithDevicePasskey, signInWithPasskey, type PasskeyProof } from "@/lib/passkey";
 
 export type VaultView = {
   name: string;
@@ -49,6 +50,37 @@ export function Onboard({ onDone }: { onDone: (v: SavedVault) => void }) {
     }
   };
 
+  // Device passkey: tap 1 makes the passkey (and its wallet), tap 2 signs in with it.
+  // Two taps because Safari only shows a passkey prompt straight from a tap.
+  const [device, setDevice] = useState<DevicePasskey | null>(null);
+  const [making, setMaking] = useState(false);
+  useEffect(() => {
+    queueMicrotask(() => setDevice(savedDevicePasskey()));
+  }, []);
+  const makeDevicePasskey = async () => {
+    setErr(null);
+    setMaking(true);
+    try {
+      setDevice(await createDeviceOwner(label || "vault"));
+    } catch (e) {
+      const m = (e as Error).message;
+      setErr(/NotAllowed|cancel|abort/i.test(m) ? "Passkey creation was cancelled." : m);
+    } finally {
+      setMaking(false);
+    }
+  };
+  const signInDevice = async () => {
+    if (!nonce) return;
+    setErr(null);
+    try {
+      setPasskey(await signInWithDevicePasskey(nonce, label));
+    } catch (e) {
+      const m = (e as Error).message;
+      setErr(/NotAllowed|cancel|abort/i.test(m) ? "Sign-in was cancelled." : m);
+      prefetchNonce().then((r) => setNonce(r.nonce)).catch(() => {});
+    }
+  };
+
   const create = async () => {
     setBusy(true);
     setErr(null);
@@ -79,13 +111,22 @@ export function Onboard({ onDone }: { onDone: (v: SavedVault) => void }) {
           ✓ Passkey wallet {passkey.address.slice(0, 6)}…{passkey.address.slice(-4)} will own the vault
         </p>
       ) : (
-        <button
-          onClick={signIn}
-          disabled={!nonce}
-          className="mt-3 h-12 w-full rounded-full border border-blue font-medium text-blue disabled:opacity-40"
-        >
-          Sign in with passkey (Base Account)
-        </button>
+        <>
+          <button
+            onClick={device ? signInDevice : makeDevicePasskey}
+            disabled={!nonce || making}
+            className="mt-3 h-12 w-full rounded-full border border-blue font-medium text-blue disabled:opacity-40"
+          >
+            {making
+              ? "Creating your passkey wallet…"
+              : device
+                ? "Confirm with Touch ID / Face ID"
+                : "Create a passkey on this device (Touch ID / Face ID)"}
+          </button>
+          <button onClick={signIn} disabled={!nonce} className="mt-2 w-full font-mono text-xs text-gray-500 underline">
+            or use Base Account (can&apos;t send owner transactions on Base Sepolia yet)
+          </button>
+        </>
       )}
       <p className="mt-2 text-xs text-gray-500">
         {passkey
