@@ -24,6 +24,9 @@ const PROVIDERS = {
 
 export type AgentProvider = keyof typeof PROVIDERS;
 
+/** Groq keys in order: each Groq account has its own daily limits, so a second key doubles the allowance. */
+const groqKeys = () => [process.env.GROQ_API_KEY, process.env.GROQ_API_KEY_2].filter((k): k is string => Boolean(k));
+
 export function agentsConfigured() {
   return Boolean(process.env.GROQ_API_KEY && process.env.OPENROUTER_API_KEY);
 }
@@ -47,10 +50,10 @@ const usefulSource = (url: string) => {
 export async function researchWeb(messages: Msg[]): Promise<{ text: string; sources: Source[]; model: string }> {
   // Groq's free tier limits tokens per model per day: try the small model, then the large one, then OpenRouter.
   const models = (process.env.RESEARCH_MODELS || "openai/gpt-oss-20b").split(",").map((m) => m.trim());
-  for (const m of models) {
+  for (const k of groqKeys()) for (const m of models) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        return await researchGroq(messages, m);
+        return await researchGroq(messages, m, k);
       } catch (e) {
         const msg = (e as Error).message;
         console.error("research groq", m, msg.slice(0, 160));
@@ -65,9 +68,7 @@ export async function researchWeb(messages: Msg[]): Promise<{ text: string; sour
 }
 
 /** Groq's built-in browser_search on gpt-oss: free tier, and executed_tools lists the pages searched and opened. */
-async function researchGroq(messages: Msg[], model: string, timeoutMs = 45_000): Promise<{ text: string; sources: Source[]; model: string }> {
-  const key = PROVIDERS.calliope.key();
-  if (!key) throw new Error("groq API key missing");
+async function researchGroq(messages: Msg[], model: string, key: string, timeoutMs = 45_000): Promise<{ text: string; sources: Source[]; model: string }> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -182,6 +183,7 @@ export async function chatJson<T>(agent: AgentProvider, messages: Msg[], timeout
   } else {
     body.model = models[0];
   }
+  let useKey = key;
   const ctrl = new AbortController();
   let t: ReturnType<typeof setTimeout> | undefined;
   // Hard deadline: aborting alone doesn't always end a response OpenRouter is holding open, so race a timer too.
@@ -200,14 +202,17 @@ export async function chatJson<T>(agent: AgentProvider, messages: Msg[], timeout
   /** Groq: one model at a time; a rate-limited, missing or garbled answer moves on to the next model. */
   async function callInTurn(): Promise<{ data: T; model: string }> {
     let last: unknown;
-    for (const m of models) {
-      body.model = m;
-      try {
-        return await call();
-      } catch (e) {
-        last = e;
-        if (ctrl.signal.aborted) break;
-        console.error(`${agent} ${m}:`, (e as Error).message.slice(0, 140));
+    for (const [ki, k] of groqKeys().entries()) {
+      for (const m of models) {
+        body.model = m;
+        useKey = k;
+        try {
+          return await call();
+        } catch (e) {
+          last = e;
+          if (ctrl.signal.aborted) throw e;
+          console.error(`${agent} key${ki + 1} ${m}:`, (e as Error).message.slice(0, 140));
+        }
       }
     }
     throw last;
@@ -218,7 +223,7 @@ export async function chatJson<T>(agent: AgentProvider, messages: Msg[], timeout
       method: "POST",
       signal: ctrl.signal,
       headers: {
-        authorization: `Bearer ${key}`,
+        authorization: `Bearer ${useKey}`,
         "content-type": "application/json",
         ...(agent === "selene" ? { "HTTP-Referer": "https://github.com/Suganthan96/halo", "X-Title": "HALO" } : {}),
       },
