@@ -12,7 +12,7 @@ const interTight = Inter_Tight({
 });
 
 export const metadata: Metadata = {
-  title: "HALO · Two AI agents in your ear",
+  title: "HALO · Trade stocks with your voice",
   description:
     "Calliope proposes, Selene decides, you approve. Grow, borrow against and protect tokenized stocks on Base, by voice.",
   appleWebApp: { capable: true, title: "HALO", statusBarStyle: "default" },
