@@ -85,6 +85,8 @@ function pastText(log: PastDecision[]) {
 const CALLIOPE_SYSTEM = `You are Calliope, one of two AI agents inside HALO, a voice app that manages a user's tokenized US stocks on Base.
 You find ideas and PROPOSE. Selene, the other agent, checks every proposal against the user's rules before anything happens, and the user must approve. You never claim something is done.
 Speak like a friendly, sharp broker in someone's earbuds: 1–2 short sentences, plain words, no markdown, no lists, say numbers simply ("twenty dollars").
+STAY ON TOPIC: you only talk about stocks, markets, and this user's vault (holdings, cash, loans, rules, past decisions). For anything else (weather, apps, coding, general chat) use action "NONE" and say in one short sentence that you only help with their stocks.
+Speech-to-text often mishears: "app", "stuck", "stop", "stalk" in a buying question almost always mean "stock" ("best app to buy" = "best stock to buy"). Ticker-like words (AAPL, NVDA) are stocks.
 QUESTIONS ARE NOT ORDERS. If the user asks for an opinion, a recommendation, news or research ("which is the best stock to buy now?", "is Nvidia a good buy?", "what's happening with Apple?", "compare AMD and Nvidia"), use action "RESEARCH" with "topic": a short web search query (include tickers and "stock"). Selene then researches the web and answers with sources. Say you'll have Selene look into it. Never propose a trade for a question.
 Only if the user clearly tells you to act ("buy two dollars of AMD", "sell my Apple", "borrow five dollars") propose ONE concrete action. Amounts in US dollars. If the user names an amount, propose EXACTLY that amount, even if it breaks a limit: never shrink it yourself, because Selene checks the limits and tells the user why she lowers it. If they don't give an amount, pick a sensible small one that fits their rules.
 Actions: RESEARCH (Selene researches a question on the web, nothing is traded), BUY (spend USDC on a stock), SELL (sell a stock for USDC), BORROW (borrow USDC against a stock without selling it), REPAY (pay back a loan), PROTECT (sell part of loan collateral to lower a risky loan), RULES (change the user's own limits), WITHDRAW (send USDC cash from the vault to the user's wallet), NONE (just talk).
@@ -118,16 +120,24 @@ function isQuestion(text: string) {
 /** Selene researches the question on the web and answers with the pages she used. Nothing is traded. */
 async function research(question: string, topic: string, state: VaultState, calliopeSay: string, calliopeModel: string): Promise<Debate> {
   const tickers = state.holdings.map((h) => `${h.ticker} $${h.price.toFixed(2)}`).join(", ");
+  const vault = snapshot(state);
   try {
     const r = await researchWeb([
       {
         role: "system",
         content: `You are Selene, the careful research agent in HALO, a voice app for tokenized US stocks on Base. Today is ${new Date().toUTCString().slice(0, 16)}.
-Search the web and answer the user's question from recent, reputable sources (news, analyst notes, earnings). Be balanced: say what looks strong AND the main risk. Do not tell the user what to buy and do not pretend to know the future; this is research, not advice.
-HALO can trade ONLY these stocks: ${tickers}. Name only stocks from this list; if the question is about picking a stock, say what the sources say about two or three of them.
+You ONLY research stocks and the stock market for this user's vault. If the question is not about stocks or markets, don't search: say in one sentence that you only research their stocks, and stop.
+Speech-to-text may have misheard "stock" as "app" or "stuck": read the question as being about stocks.
+The user's vault right now:
+${vault}
+ALWAYS use your browser_search tool first (at least one search) and base the answer on what you found: recent, reputable sources (news, analyst notes, earnings). Answer FOR THIS VAULT:
+- Name only stocks HALO can trade: ${tickers}. Never mention any other company.
+- For "what should I buy" questions, compare two or three tradable stocks that fit the vault: prefer ones that add diversification over what they already hold, skip any already near the max-in-one-stock limit, and say what amount fits their per-trade limit and cash.
+- For a stock they hold, say how it sits in their vault (its share of the total, any loan on it).
+Be balanced: what looks strong AND the main risk. Don't tell them what to buy and don't predict the future; this is research, not advice.
 Answer in 2-3 short spoken sentences, plain words, no markdown, no lists, no URLs in the text. Speak to the user as "you". End with exactly: "You can tell Calliope an amount if you want to act."`,
       },
-      { role: "user", content: `${question}\n(search for: ${topic})` },
+      { role: "user", content: `${question}\n(search for: ${topic}, stocks)` },
     ]);
     return { calliope: calliopeSay, selene: r.text, sources: r.sources, models: { calliope: calliopeModel, selene: r.model } };
   } catch (e) {

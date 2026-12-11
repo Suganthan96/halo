@@ -26,24 +26,44 @@ export function agentsConfigured() {
 
 export type Source = { title: string; url: string };
 
+/** A search engine's own page or a bare homepage isn't a source. */
+const usefulSource = (url: string) => {
+  try {
+    const u = new URL(url);
+    return !/(^|\.)(exa\.ai|google\.[a-z.]+|bing\.com|duckduckgo\.com|search\.yahoo\.com)$/i.test(u.hostname) && u.pathname.length > 1;
+  } catch {
+    return false;
+  }
+};
+
 /**
  * Selene's web research: OpenRouter's web plugin searches, the model answers, and the pages it used come back as
  * url_citation annotations. Returns plain text (markdown links stripped) and the deduplicated sources.
  */
 export async function researchWeb(messages: Msg[]): Promise<{ text: string; sources: Source[]; model: string }> {
-  try {
-    return await researchGroq(messages);
-  } catch (e) {
-    console.error("research groq", (e as Error).message);
-    return researchOpenRouter(messages);
+  // Groq's free tier limits tokens per model per day: try the small model, then the large one, then OpenRouter.
+  const models = (process.env.RESEARCH_MODELS || "openai/gpt-oss-20b,openai/gpt-oss-120b").split(",").map((m) => m.trim());
+  for (const m of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        return await researchGroq(messages, m);
+      } catch (e) {
+        const msg = (e as Error).message;
+        console.error("research groq", m, msg.slice(0, 160));
+        // Per-minute limit: wait the few seconds Groq asks for, once. A daily limit moves on to the next model.
+        const wait = /per minute/i.test(msg) ? Number(msg.match(/try again in ([\d.]+)s/i)?.[1]) : NaN;
+        if (attempt === 0 && wait > 0 && wait <= 20) await new Promise((r) => setTimeout(r, wait * 1000 + 300));
+        else break;
+      }
+    }
   }
+  return researchOpenRouter(messages);
 }
 
 /** Groq's built-in browser_search on gpt-oss: free tier, and executed_tools lists the pages searched and opened. */
-async function researchGroq(messages: Msg[], timeoutMs = 45_000): Promise<{ text: string; sources: Source[]; model: string }> {
+async function researchGroq(messages: Msg[], model: string, timeoutMs = 45_000): Promise<{ text: string; sources: Source[]; model: string }> {
   const key = PROVIDERS.calliope.key();
   if (!key) throw new Error("groq API key missing");
-  const model = process.env.RESEARCH_MODEL || "openai/gpt-oss-20b";
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -75,7 +95,7 @@ async function researchGroq(messages: Msg[], timeoutMs = 45_000): Promise<{ text
     const seen = new Set<string>();
     const sources: Source[] = [];
     for (const url of [...opened, ...found]) {
-      if (seen.has(url) || sources.length >= 5) continue;
+      if (seen.has(url) || sources.length >= 5 || !usefulSource(url)) continue;
       seen.add(url);
       sources.push({ url, title: (titles.get(url) || new URL(url).hostname).slice(0, 140) });
     }
@@ -125,7 +145,7 @@ async function researchOpenRouter(messages: Msg[], timeoutMs = 35_000): Promise<
     const sources: Source[] = [];
     for (const a of msg.annotations ?? []) {
       const url = a.url_citation?.url;
-      if (!url || !/^https?:\/\//.test(url) || seen.has(url)) continue;
+      if (!url || !/^https?:\/\//.test(url) || seen.has(url) || !usefulSource(url)) continue;
       seen.add(url);
       sources.push({ url, title: (a.url_citation?.title || new URL(url).hostname).slice(0, 140) });
     }
