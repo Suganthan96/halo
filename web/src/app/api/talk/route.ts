@@ -111,10 +111,15 @@ export async function POST(req: Request) {
       const total = d.basket.reduce((a, c) => a + c.usd, 0);
       res.proposal = {
         id: crypto.randomUUID(),
-        kind: "BUY",
-        headline: `BUY ${d.basket.length} STOCKS $${total.toFixed(2)}`,
+        kind: d.rebalance ? d.basket[0].kind : "BUY",
+        headline: d.rebalance
+          ? `REBALANCE · ${d.basket.length} STEPS`
+          : `BUY ${d.basket.length} STOCKS $${total.toFixed(2)}`,
         reason: d.selene,
-        facts: d.basket.map((c) => ({ label: c.ticker, value: `$${c.usd.toFixed(2)}` })),
+        facts: d.basket.map((c) => ({
+          label: d.rebalance ? `${c.kind === "SELL" ? "Sell" : "Buy"} ${c.ticker}` : c.ticker,
+          value: `$${c.usd.toFixed(2)}`,
+        })),
         needsPasskey: d.basket.some((c) => c.needsPasskey),
         verdict: d.verdict,
         exec: execs[0],

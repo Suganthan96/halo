@@ -40,7 +40,7 @@ On top of that, trading apps are screens full of numbers. Most people want to *s
 
 **Two agents that check each other, rules the chain enforces, and a public record of every decision.**
 
-- **Voice in, one clear proposal out.** Calliope turns what you say into one concrete plan (BUY / SELL / BORROW / REPAY / PROTECT, or a basket).
+- **Voice in, one clear proposal out.** Calliope turns what you say into one concrete plan (BUY / SELL / BORROW / REPAY / PROTECT, a basket, or a rebalance).
 - **A second agent whose job is to say no.** Selene runs a checklist in code: price freshness, your per-trade, daily, position and loan limits, loan health, market hours and corporate actions. She **AGREEs**, **AMENDs** (only ever smaller) or **REJECTs**.
 - **Voice ID: only your voice gives orders.** You read 3 phrases once; Microsoft's open WavLM speaker-verification model turns them into a voiceprint on your device (no audio uploaded). Commands and spoken approvals from any other voice are ignored, and the confirm code is shown only on your screen, never spoken.
 - **Three signatures.** Calliope sends, Selene signs (EIP-712), you approve with your device key or Face ID. No single party, human or AI, can move money alone.
@@ -54,6 +54,7 @@ On top of that, trading apps are screens full of numbers. Most people want to *s
 |---|---|
 | "Buy 50 cents of Tesla" / "Sell half my Nvidia" | Single trade, checked, approved, executed |
 | "Invest 30 cents in AI stocks" | **Basket:** Nvidia + Microsoft + Palantir, each checked in turn, one approval |
+| "Rebalance my stocks" / "Rebalance to 50% Apple, 50% Amazon" | **Rebalance:** HALO computes the sells and buys in code (equal weights by default, loan collateral left alone), sells first, each step checked by Selene, one approval |
 | "Borrow a dollar against my Apple" | Posts Apple as collateral on Morpho, borrows USDC (needs Base Verify) |
 | "Repay my loan" / "Protect my loan" | Repays, or sells just enough collateral to bring the loan level down |
 | "Set my max trade to 20 dollars" | **Rules by voice**, written to your Basename after Face ID |

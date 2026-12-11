@@ -146,14 +146,17 @@ export function ListenScreen() {
           const execs = [p.exec, ...(p.more ?? [])];
           const done: string[] = [];
           for (const [i, ex] of execs.entries()) {
-            const memo = { ...ex.memo, approval };
-            const userSig = usePasskey
+            // One Touch ID approves the whole set: later steps are signed with this device's approval key
+            // (unless a step is over the passkey limit, or this device doesn't hold the key).
+            const stepPasskey = usePasskey && (i === 0 || !keyIsOurs || p.needsPasskey);
+            const memo = { ...ex.memo, approval: stepPasskey ? approval : i > 0 ? `${how}, same approval as step 1` : how };
+            const userSig = stepPasskey
               ? await signPlanWithPasskey(owner!, ex.vault, ex.plan, memo)
               : await signPlan(ex.vault, ex.plan, memo);
             const r = (await fetch("/api/execute", {
               method: "POST",
               headers: { "content-type": "application/json" },
-              body: JSON.stringify({ ticket: ex.ticket, approval, userSig }),
+              body: JSON.stringify({ ticket: ex.ticket, approval: memo.approval, userSig }),
             }).then((x) => x.json())) as ExecuteResponse;
             if (!r.ok) {
               await say(
@@ -176,7 +179,7 @@ export function ListenScreen() {
           }
           if (execs.length > 1 && done.length) await say("calliope", `Done: I ${done.join(", then ")}.`);
           if (done.length) {
-            flash(`✓ ${done.length > 1 ? `${done.length} buys done` : done[0]}`);
+            flash(`✓ ${done.length > 1 ? `${done.length} steps done` : done[0]}`);
             void refresh();
           }
         } catch (e) {

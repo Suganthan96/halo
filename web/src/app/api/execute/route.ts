@@ -26,7 +26,12 @@ export async function POST(req: Request) {
   const typed = typedPlan(vault, t.plan, memo);
 
   // 1. Who approved? Must be the user's approval key or owner (the vault re-checks this on-chain).
-  const state = await readVault(vault);
+  let state = await readVault(vault);
+  // The next step of a basket/rebalance right after the previous one: the RPC node may not have caught up yet.
+  for (let i = 0; i < 6 && BigInt(t.plan.nonce) === state.nonce + 1n; i++) {
+    await new Promise((r) => setTimeout(r, 1000));
+    state = await readVault(vault);
+  }
   // Device key: a plain ECDSA signature. Passkey owner (Base Account smart wallet): ERC-1271, or
   // ERC-6492-wrapped while the account isn't deployed yet; verifyTypedData handles both.
   let userSig = body.userSig;
