@@ -42,6 +42,10 @@ export function ListenScreen() {
   const verifier = useRef<VoiceVerifier | null>(null);
   const [voiceId, setVoiceId] = useState<"off" | "on" | "unsupported">("off");
   const [typed, setTyped] = useState("");
+  const [handsFree, setHandsFree] = useState(true); // on by default; the pill turns it off
+  useEffect(() => {
+    if (localStorage.getItem("halo.handsFree") === "0") queueMicrotask(() => setHandsFree(false));
+  }, []);
   const [now, setNow] = useState(0);
   const [preview, setPreview] = useState(false);
   const [vault, setVault] = useState<SavedVault | null>(null);
@@ -52,6 +56,32 @@ export function ListenScreen() {
   const vaultRef = useRef<SavedVault | null>(null);
   const approvalKeyRef = useRef<string | null>(null); // the vault's device approval key, from chain
   const history = useRef<{ who: "you" | AgentName; text: string }[]>([]);
+  const resumed = useRef(false); // chat restored from this session: no second introduction
+
+  // Keep the chat for this browser session, so leaving for a record (or a reload) doesn't wipe it.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem("halo.chat") || "[]") as Msg[];
+      if (saved.length) {
+        msgId = Math.max(msgId, ...saved.map((m) => m.id));
+        history.current = saved.slice(-10).map((m) => ({ who: m.who, text: m.text }));
+        resumed.current = true;
+        queueMicrotask(() => setMsgs(saved));
+      }
+    } catch {}
+  }, []);
+  useEffect(() => {
+    if (msgs.length) sessionStorage.setItem("halo.chat", JSON.stringify(msgs.slice(-30)));
+  }, [msgs]);
+
+  // A link inside the record viewer asked to go back to HALO: close the viewer.
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin === window.location.origin && (e.data as { type?: string })?.type === "halo:close-viewer") setViewer(null);
+    };
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, []);
 
   const refresh = useCallback(async () => {
     const v = vaultRef.current;
@@ -285,10 +315,10 @@ export function ListenScreen() {
   );
 
   const handleCommand = useCallback(
-    async (text: string, by: "voice" | "typed" = "typed") => {
+    async (text: string, by: "voice" | "handsfree" | "typed" = "typed") => {
       if (busy.current) return;
       // Voice ID: once you've enrolled, other voices can't give orders or approve.
-      if (by === "voice" && voiceIdAvailable() && savedVoiceprint()) {
+      if (by !== "typed" && voiceIdAvailable() && savedVoiceprint()) {
         const v = verifier.current;
         setInterim("checking it's you…");
         const score = v
@@ -297,6 +327,8 @@ export function ListenScreen() {
         setInterim("");
         const approving = Boolean(pendingRef.current) && readDecision(text)?.kind === "approve";
         if (v && score !== null && score < MATCH) {
+          // Hands-free hears the whole room: someone else talking is ignored quietly.
+          if (by === "handsfree") return void setHeard(`not you: “${text}”`);
           add("you", `“${text}” (not your voice: match ${Math.round(score * 100)}%, needs ${Math.round(MATCH * 100)}%)`);
           return void say("selene", "That didn't sound like you, so I ignored it.");
         }
@@ -400,9 +432,9 @@ export function ListenScreen() {
           setInterim(t);
         },
         onHeard: (t) => setHeard(t),
-        onCommand: (t) => {
+        onCommand: (t, explicit) => {
           setArmed(false);
-          void handleCommand(t, "voice");
+          void handleCommand(t, explicit ? "voice" : "handsfree");
         },
         onPhrase: (t) => {
           if (pendingRef.current) void handleCommand(t, "voice");
@@ -415,6 +447,7 @@ export function ListenScreen() {
           mic.current = null;
         },
       });
+      rec.current.handsFree = localStorage.getItem("halo.handsFree") !== "0";
       rec.current.start();
     } else {
       setError("Voice input needs Chrome, Edge or Safari. You can type below.");
@@ -462,6 +495,7 @@ export function ListenScreen() {
         );
       })();
     }
+    if (resumed.current) return; // already introduced in this session
     await say("calliope", "Hi, I'm Calliope. I find ideas and propose moves.");
     await say("selene", "And I'm Selene. I check every idea before it touches your money.");
   };
@@ -577,6 +611,18 @@ export function ListenScreen() {
           <span className="rounded-full border border-gray-100 px-2 py-1 text-gray-500">
             {earbuds ? "🎧 Taps on" : "🎧 Taps off"}
           </span>
+          <button
+            onClick={() => {
+              const on = !handsFree;
+              setHandsFree(on);
+              localStorage.setItem("halo.handsFree", on ? "1" : "0");
+              if (rec.current) rec.current.handsFree = on;
+            }}
+            className={`rounded-full px-2 py-1 ${handsFree ? "bg-blue text-white" : "border border-gray-100 text-gray-500"}`}
+            title="Hands-free: just talk, no wake word or Talk button"
+          >
+            {handsFree ? "Hands-free on" : "Hands-free off"}
+          </button>
         </div>
       </header>
 
@@ -589,7 +635,9 @@ export function ListenScreen() {
             : armed
               ? "Listening… say your command"
               : started
-                ? 'Say "Hey Calliope…" or tap Talk'
+                ? handsFree
+                  ? "Just talk. I'm listening."
+                  : 'Say "Hey Calliope…" or tap Talk'
                 : "Tap start, then talk to Calliope"}
         </p>
         {started && !interim && heard && (

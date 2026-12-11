@@ -44,8 +44,8 @@ export type RecognizerEvents = {
   onInterim: (text: string) => void;
   /** Anything heard before the wake word (shows the mic is working) */
   onHeard?: (text: string) => void;
-  /** Full command after the wake word */
-  onCommand: (text: string) => void;
+  /** Full command: after the wake word or the Talk button (explicit), or any phrase in hands-free mode */
+  onCommand: (text: string, explicit: boolean) => void;
   /** Any final phrase while armed (used for "confirm 47" without the wake word) */
   onPhrase?: (text: string) => void;
   onError?: (msg: string) => void;
@@ -66,6 +66,9 @@ export class WakeRecognizer {
   private wakeTimer: ReturnType<typeof setTimeout> | null = null;
   private errors: number[] = []; // recent error times, to stop restart loops
   private heard = false; // got at least one result (the speech service works here)
+  /** Hands-free: every phrase is a command, no wake word or Talk tap needed. */
+  handsFree = false;
+  private explicit = false;
 
   constructor(private ev: RecognizerEvents) {}
 
@@ -160,6 +163,7 @@ export class WakeRecognizer {
 
   private setAwake(ms = 8000) {
     this.awake = true;
+    this.explicit = true;
     if (this.wakeTimer) clearTimeout(this.wakeTimer);
     this.wakeTimer = setTimeout(() => (this.awake = false), ms);
   }
@@ -187,6 +191,12 @@ export class WakeRecognizer {
       if (this.awake) {
         if (res.isFinal) this.finish(text);
         else this.ev.onInterim(text);
+      } else if (this.handsFree) {
+        // Short noises ("ok", "hmm") aren't commands, unless a proposal is waiting (the screen decides).
+        if (res.isFinal) {
+          if (text.split(/\s+/).length >= 2) this.finish(text);
+          else this.ev.onPhrase?.(text);
+        } else this.ev.onInterim(text);
       } else {
         this.ev.onHeard?.(text);
         if (res.isFinal) this.ev.onPhrase?.(text);
@@ -195,8 +205,10 @@ export class WakeRecognizer {
   }
 
   private finish(command: string) {
+    const explicit = this.explicit && this.awake;
     this.awake = false;
+    this.explicit = false;
     if (this.wakeTimer) clearTimeout(this.wakeTimer);
-    this.ev.onCommand(command);
+    this.ev.onCommand(command, explicit);
   }
 }

@@ -5,6 +5,7 @@ import { zeroAddress, type Address } from "viem";
 import { DotText } from "@/components/dot-text";
 import { readName, nameHref, canonicalName } from "@/lib/names";
 import { basenameUrl, hasBaseProfile } from "@/lib/names-href";
+import { BackToHalo } from "@/components/back-to-halo";
 import { dep } from "@/lib/chain";
 import { BASENAMES } from "@/lib/basenames-const";
 
@@ -20,7 +21,7 @@ export default function NamePage({ params }: { params: Promise<{ name: string }>
   return (
     <main className="dot-grid min-h-[100svh] px-5 py-10">
       <div className="mx-auto max-w-3xl">
-        <Link href="/app" className="font-mono text-xs text-blue">← HALO</Link>
+        <BackToHalo />
         <Suspense fallback={<p className="mt-6 font-mono text-xs text-gray-500">Reading the name from Base Sepolia…</p>}>
           <NameCard params={params} />
         </Suspense>

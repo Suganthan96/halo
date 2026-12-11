@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { DotText } from "@/components/dot-text";
 import { ERC8004, readAgent } from "@/lib/erc8004";
+import { BackToHalo } from "@/components/back-to-halo";
 
 export function generateStaticParams() {
   return Object.keys(ERC8004.agents).map((agent) => ({ agent }));
@@ -39,7 +40,7 @@ export default async function AgentPage({ params }: { params: Promise<{ agent: s
   return (
     <main className="dot-grid min-h-[100svh] px-5 py-10">
       <div className="mx-auto max-w-3xl">
-        <Link href="/#agents" className="font-mono text-xs text-blue">← HALO</Link>
+        <BackToHalo href="/#agents" />
         <article className={`mt-6 rounded-[2rem] p-8 lg:p-10 ${blue ? "bg-blue text-white" : "bg-lavender text-blue"}`}>
           <div className="flex items-start justify-between gap-6">
             <div className="w-[min(100%,320px)]">
