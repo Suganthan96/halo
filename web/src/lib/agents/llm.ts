@@ -6,7 +6,11 @@ const PROVIDERS = {
   calliope: {
     url: "https://api.groq.com/openai/v1/chat/completions",
     key: () => process.env.GROQ_API_KEY,
-    models: () => [process.env.CALLIOPE_MODEL || "openai/gpt-oss-120b"],
+    // Groq's free tier caps tokens per model per day: if one model is out, the next one answers.
+    models: () =>
+      (process.env.CALLIOPE_MODELS || process.env.CALLIOPE_MODEL || "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b")
+        .split(",")
+        .map((s) => s.trim()),
   },
   selene: {
     url: "https://openrouter.ai/api/v1/chat/completions",
@@ -42,7 +46,7 @@ const usefulSource = (url: string) => {
  */
 export async function researchWeb(messages: Msg[]): Promise<{ text: string; sources: Source[]; model: string }> {
   // Groq's free tier limits tokens per model per day: try the small model, then the large one, then OpenRouter.
-  const models = (process.env.RESEARCH_MODELS || "openai/gpt-oss-20b,openai/gpt-oss-120b").split(",").map((m) => m.trim());
+  const models = (process.env.RESEARCH_MODELS || "openai/gpt-oss-20b").split(",").map((m) => m.trim());
   for (const m of models) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
@@ -188,9 +192,25 @@ export async function chatJson<T>(agent: AgentProvider, messages: Msg[], timeout
     }, timeoutMs);
   });
   try {
-    return await Promise.race([deadline, call()]);
+    return await Promise.race([deadline, agent === "selene" ? call() : callInTurn()]);
   } finally {
     clearTimeout(t);
+  }
+
+  /** Groq: one model at a time; a rate-limited, missing or garbled answer moves on to the next model. */
+  async function callInTurn(): Promise<{ data: T; model: string }> {
+    let last: unknown;
+    for (const m of models) {
+      body.model = m;
+      try {
+        return await call();
+      } catch (e) {
+        last = e;
+        if (ctrl.signal.aborted) break;
+        console.error(`${agent} ${m}:`, (e as Error).message.slice(0, 140));
+      }
+    }
+    throw last;
   }
 
   async function call(): Promise<{ data: T; model: string }> {
@@ -212,7 +232,10 @@ export async function chatJson<T>(agent: AgentProvider, messages: Msg[], timeout
     if (!res.ok || !json.choices?.[0]?.message?.content) {
       throw new Error(`${agent}: ${json.error?.message ?? res.status}`);
     }
-    const raw = json.choices[0].message.content.trim().replace(/^```(?:json)?\s*|\s*```$/g, "");
-    return { data: JSON.parse(raw) as T, model: json.model ?? models[0] };
+    const raw = json.choices[0].message.content
+      .replace(/<think>[\s\S]*?<\/think>/g, "") // qwen's reasoning, if it shows it
+      .trim()
+      .replace(/^```(?:json)?\s*|\s*```$/g, "");
+    return { data: JSON.parse(raw) as T, model: json.model ?? String(body.model) };
   }
 }
