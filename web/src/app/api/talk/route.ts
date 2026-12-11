@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     const res: TalkResponse = {
       turns: [
         { agent: "calliope", text: d.calliope },
-        { agent: "selene", text: d.selene },
+        { agent: "selene", text: d.selene, ...(d.sources?.length ? { sources: d.sources } : {}) },
       ],
       models: d.models,
     };

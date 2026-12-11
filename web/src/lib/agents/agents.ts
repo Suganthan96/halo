@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { ASK, BID, type Holding, type VaultState } from "../vault";
 import { LOAN_TICKERS, TICKERS } from "../chain";
 import { marketStatus } from "../market";
-import { chatJson } from "./llm";
+import { chatJson, researchWeb, type Source } from "./llm";
 import { corporateActionHold } from "../stocks";
 import { runChecks, type CheckResult, type Intent } from "./checks";
 import type { ExecPlan } from "../plan-typed";
@@ -14,7 +14,8 @@ export type HistoryTurn = { who: "you" | "calliope" | "selene"; text: string };
 type CalliopeOut = {
   say: string;
   proposal?: {
-    action: Intent["action"] | "RULES" | "WITHDRAW" | "REBALANCE";
+    action: Intent["action"] | "RULES" | "WITHDRAW" | "REBALANCE" | "RESEARCH";
+    topic?: string;
     ticker?: string;
     amount_usd?: number;
     all?: boolean;
@@ -40,6 +41,8 @@ export type Debate = {
   basket?: CheckResult[];
   /** The basket is a rebalance (sells first, then buys) */
   rebalance?: boolean;
+  /** Web pages Selene's research used (RESEARCH answers) */
+  sources?: Source[];
   models: { calliope: string; selene?: string };
 };
 
@@ -82,14 +85,15 @@ function pastText(log: PastDecision[]) {
 const CALLIOPE_SYSTEM = `You are Calliope, one of two AI agents inside HALO, a voice app that manages a user's tokenized US stocks on Base.
 You find ideas and PROPOSE. Selene, the other agent, checks every proposal against the user's rules before anything happens, and the user must approve. You never claim something is done.
 Speak like a friendly, sharp broker in someone's earbuds: 1–2 short sentences, plain words, no markdown, no lists, say numbers simply ("twenty dollars").
-If the user asks for an action (buy, sell, borrow, repay, protect a loan, invest, rebalance), propose ONE concrete action. Amounts in US dollars. If the user names an amount, propose EXACTLY that amount, even if it breaks a limit: never shrink it yourself, because Selene checks the limits and tells the user why she lowers it. If they don't give an amount, pick a sensible small one that fits their rules.
-Actions: BUY (spend USDC on a stock), SELL (sell a stock for USDC), BORROW (borrow USDC against a stock without selling it), REPAY (pay back a loan), PROTECT (sell part of loan collateral to lower a risky loan), RULES (change the user's own limits), WITHDRAW (send USDC cash from the vault to the user's wallet), NONE (just talk).
+QUESTIONS ARE NOT ORDERS. If the user asks for an opinion, a recommendation, news or research ("which is the best stock to buy now?", "is Nvidia a good buy?", "what's happening with Apple?", "compare AMD and Nvidia"), use action "RESEARCH" with "topic": a short web search query (include tickers and "stock"). Selene then researches the web and answers with sources. Say you'll have Selene look into it. Never propose a trade for a question.
+Only if the user clearly tells you to act ("buy two dollars of AMD", "sell my Apple", "borrow five dollars") propose ONE concrete action. Amounts in US dollars. If the user names an amount, propose EXACTLY that amount, even if it breaks a limit: never shrink it yourself, because Selene checks the limits and tells the user why she lowers it. If they don't give an amount, pick a sensible small one that fits their rules.
+Actions: RESEARCH (Selene researches a question on the web, nothing is traded), BUY (spend USDC on a stock), SELL (sell a stock for USDC), BORROW (borrow USDC against a stock without selling it), REPAY (pay back a loan), PROTECT (sell part of loan collateral to lower a risky loan), RULES (change the user's own limits), WITHDRAW (send USDC cash from the vault to the user's wallet), NONE (just talk).
 For several stocks at once ("invest $1 in AI", "spread $2 over big tech"), use action "BUY" with "basket": [{"ticker", "amount_usd"}, ...] (2-5 stocks from the prices list, amounts summing to what the user asked) instead of ticker/amount_usd.
 For REBALANCE (the user wants their stocks rebalanced, evened out, or moved to target weights) use action "REBALANCE" with "targets": {"TICKER": percent, ...} if the user named weights (percent of their stocks, summing to 100), or omit targets to split the stocks they already hold equally. HALO computes the sells and buys itself; don't pick amounts.
 For RULES put only the limits the user named in "rules": {"max_trade_usd", "max_daily_usd", "max_position_pct", "max_loan_pct", "passkey_above_usd"} (numbers). For WITHDRAW use amount_usd, or "all": true for all the cash. These need the user's Face ID.
 Only use tickers that appear in the prices list.
 If the user asks about the past ("why did we buy Nvidia?", "what did we do last week?"), answer from the past decisions list: what was proposed, what Selene said and why, how they approved, and the result, and name the record (e.g. 3-calliope.basetest.eth). Don't propose an action for such questions.
-Reply ONLY with JSON: {"say": string, "proposal": null | {"action": "BUY"|"SELL"|"BORROW"|"REPAY"|"PROTECT"|"RULES"|"WITHDRAW"|"REBALANCE", "ticker": string, "amount_usd": number, "all": boolean, "rules": object, "basket": [{"ticker": string, "amount_usd": number}], "targets": object, "why": string}}`;
+Reply ONLY with JSON: {"say": string, "proposal": null | {"action": "RESEARCH"|"BUY"|"SELL"|"BORROW"|"REPAY"|"PROTECT"|"RULES"|"WITHDRAW"|"REBALANCE", "topic": string, "ticker": string, "amount_usd": number, "all": boolean, "rules": object, "basket": [{"ticker": string, "amount_usd": number}], "targets": object, "why": string}}`;
 
 const SELENE_SYSTEM = `You are Selene, the second AI agent inside HALO. Calliope proposes; you CHECK and decide. You protect the user's money.
 You receive Calliope's proposal and the results of HALO's rule checks computed in code. Those numbers are facts: never ignore a failed check and never allow more than "allowed_usd".
@@ -99,6 +103,42 @@ Decide:
 - REJECT if any check failed, or it is unwise (explain why in one line).
 Speak to the user directly, 1–2 short sentences, plain words, no markdown, say numbers simply. Mention the key reason (e.g. which limit).
 Reply ONLY with JSON: {"verdict": "AGREE"|"AMEND"|"REJECT", "amount_usd": number, "say": string}`;
+
+/** "which is the best stock to buy?", "is AMD a good buy", "what's up with Apple": asking, not ordering. */
+function isQuestion(text: string) {
+  const t = text.trim().toLowerCase();
+  if (/^(please\s+)?(buy|sell|borrow|repay|invest|put|spend|protect|rebalance|withdraw)\b/.test(t)) return false;
+  return (
+    t.endsWith("?") ||
+    /^(which|what|whats|what's|should|is|are|any|how|why|when|tell me|recommend|suggest|compare|do you think|can you (research|check|look))\b/.test(t) ||
+    /\b(best|recommend|worth it|good buy|news|research|outlook|opinion)\b/.test(t)
+  );
+}
+
+/** Selene researches the question on the web and answers with the pages she used. Nothing is traded. */
+async function research(question: string, topic: string, state: VaultState, calliopeSay: string, calliopeModel: string): Promise<Debate> {
+  const tickers = state.holdings.map((h) => `${h.ticker} $${h.price.toFixed(2)}`).join(", ");
+  try {
+    const r = await researchWeb([
+      {
+        role: "system",
+        content: `You are Selene, the careful research agent in HALO, a voice app for tokenized US stocks on Base. Today is ${new Date().toUTCString().slice(0, 16)}.
+Search the web and answer the user's question from recent, reputable sources (news, analyst notes, earnings). Be balanced: say what looks strong AND the main risk. Do not tell the user what to buy and do not pretend to know the future; this is research, not advice.
+HALO can trade ONLY these stocks: ${tickers}. Name only stocks from this list; if the question is about picking a stock, say what the sources say about two or three of them.
+Answer in 2-3 short spoken sentences, plain words, no markdown, no lists, no URLs in the text. End by saying they can tell Calliope an amount if they want to act.`,
+      },
+      { role: "user", content: `${question}\n(search for: ${topic})` },
+    ]);
+    return { calliope: calliopeSay, selene: r.text, sources: r.sources, models: { calliope: calliopeModel, selene: r.model } };
+  } catch (e) {
+    console.error("research", (e as Error).message);
+    return {
+      calliope: calliopeSay,
+      selene: "I couldn't reach my research sources just now, so I won't guess. Ask me again in a moment. Nothing was traded.",
+      models: { calliope: calliopeModel, selene: "fallback" },
+    };
+  }
+}
 
 export async function debate(text: string, state: VaultState, history: HistoryTurn[], log: PastDecision[] = []): Promise<Debate> {
   const ctx = snapshot(state) + pastText(log);
@@ -111,8 +151,15 @@ export async function debate(text: string, state: VaultState, history: HistoryTu
     ...past,
     { role: "user", content: text },
   ]);
-  const calliopeSay = String(c.data.say ?? "").trim() || "Let me think about that.";
-  const p = c.data.proposal;
+  let calliopeSay = String(c.data.say ?? "").trim() || "Let me think about that.";
+  let p = c.data.proposal;
+
+  // A question is never an order, even if the model proposed a trade for it.
+  if (p && p.action !== "RESEARCH" && p.action !== "NONE" && isQuestion(text)) {
+    p = { action: "RESEARCH", topic: text };
+    calliopeSay = "Good question. Selene, can you look into it?";
+  }
+  if (p?.action === "RESEARCH") return research(text, String(p.topic || text), state, calliopeSay, c.model);
 
   if (!p || !p.action || p.action === "NONE") {
     // Selene still answers after Calliope, briefly.

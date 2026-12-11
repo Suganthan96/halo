@@ -1,6 +1,8 @@
 export type AgentName = "calliope" | "selene";
 
-export type Turn = { agent: AgentName; text: string };
+export type Source = { title: string; url: string };
+
+export type Turn = { agent: AgentName; text: string; sources?: Source[] };
 
 export type PlanKind = "BUY" | "SELL" | "BORROW" | "REPAY" | "PROTECT";
 

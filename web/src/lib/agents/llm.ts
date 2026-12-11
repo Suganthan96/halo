@@ -24,6 +24,57 @@ export function agentsConfigured() {
   return Boolean(process.env.GROQ_API_KEY && process.env.OPENROUTER_API_KEY);
 }
 
+export type Source = { title: string; url: string };
+
+/**
+ * Selene's web research: OpenRouter's web plugin searches, the model answers, and the pages it used come back as
+ * url_citation annotations. Returns plain text (markdown links stripped) and the deduplicated sources.
+ */
+export async function researchWeb(messages: Msg[], timeoutMs = 35_000): Promise<{ text: string; sources: Source[]; model: string }> {
+  const key = PROVIDERS.selene.key();
+  if (!key) throw new Error("selene API key missing");
+  const models = PROVIDERS.selene.models();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(PROVIDERS.selene.url, {
+      method: "POST",
+      signal: ctrl.signal,
+      headers: {
+        authorization: `Bearer ${key}`,
+        "content-type": "application/json",
+        "HTTP-Referer": "https://github.com/Suganthan96/halo",
+        "X-Title": "HALO",
+      },
+      body: JSON.stringify({ model: models[0], models, messages, temperature: 0.3, plugins: [{ id: "web", max_results: 5 }] }),
+    });
+    const json = (await res.json()) as {
+      model?: string;
+      choices?: { message?: { content?: string; annotations?: { type?: string; url_citation?: { url?: string; title?: string } }[] } }[];
+      error?: { message?: string };
+    };
+    const msg = json.choices?.[0]?.message;
+    if (!res.ok || !msg?.content) throw new Error(`selene research: ${json.error?.message ?? res.status}`);
+    const seen = new Set<string>();
+    const sources: Source[] = [];
+    for (const a of msg.annotations ?? []) {
+      const url = a.url_citation?.url;
+      if (!url || !/^https?:\/\//.test(url) || seen.has(url)) continue;
+      seen.add(url);
+      sources.push({ url, title: (a.url_citation?.title || new URL(url).hostname).slice(0, 140) });
+    }
+    const text = msg.content
+      .replace(/\[([^\]]*)\]\((https?:[^)]+)\)/g, "") // inline citation links: shown as the source list instead
+      .replace(/[*_#`]/g, "")
+      .replace(/\s+([.,;:])/g, "$1")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+    return { text, sources: sources.slice(0, 5), model: json.model ?? models[0] };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Returns parsed JSON from the model, or throws. */
 export async function chatJson<T>(agent: AgentProvider, messages: Msg[], timeoutMs = 20_000): Promise<{ data: T; model: string }> {
   const p = PROVIDERS[agent];

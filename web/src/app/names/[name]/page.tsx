@@ -58,6 +58,9 @@ async function NameCard({ params }: { params: Promise<{ name: string }> }) {
     other: "Basename",
   }[v.kind];
   const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+  // Sub-names (24.calliope.basetest.eth) have no base.org page: link the transaction that wrote them, and the top-level parent.
+  const proofTx = v.texts.find((t) => t.key === "halo.txhash")?.value;
+  const profile = v.name.split(".").slice(-3).join(".");
   const rows: [string, React.ReactNode][] = [
     ["Type", kindLabel],
     [
@@ -124,6 +127,18 @@ async function NameCard({ params }: { params: Promise<{ name: string }> }) {
         <p className="mt-2 font-mono text-xs opacity-80">
           {v.exists ? "Basename on Base Sepolia, read live from Base's registry and resolver" : "This Basename isn't registered yet"}
         </p>
+        {v.exists && (
+          <div className="mt-5 flex flex-wrap gap-2 font-mono text-xs">
+            {proofTx && (
+              <a className="rounded-full bg-white px-4 py-2 text-blue" href={`${scan}/tx/${proofTx}#eventlog`} target="_blank" rel="noreferrer">
+                See it written on Basescan ↗
+              </a>
+            )}
+            <a className="rounded-full border border-white/60 px-4 py-2 text-white" href={basenameUrl(profile)} target="_blank" rel="noreferrer">
+              {profile === v.name ? "Open on base.org ↗" : `Parent ${profile} on base.org ↗`}
+            </a>
+          </div>
+        )}
       </article>
       <dl className="mt-6 divide-y divide-gray-100 rounded-3xl border border-gray-100 bg-white">
         {rows.map(([k, val]) => (

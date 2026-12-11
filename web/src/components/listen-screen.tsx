@@ -12,14 +12,14 @@ import { MATCH, savedVoiceprint, voiceIdAvailable, VoiceVerifier } from "@/lib/v
 import { VoiceSetup } from "@/components/voice-setup";
 import { MicLevel } from "@/lib/voice/mic-level";
 import { newCode, readDecision } from "@/lib/approval";
-import type { OwnerActionView, AgentName, ExecuteResponse, Proposal, TalkResponse } from "@/lib/types";
+import type { OwnerActionView, AgentName, ExecuteResponse, Proposal, Source, TalkResponse } from "@/lib/types";
 import { Onboard, VaultPanel, type VaultView } from "@/components/vault-panel";
 import { deviceAccount, savedVault, saveVault, signPlan, type SavedVault } from "@/lib/device";
 import { savedOwner, sendCallsWithPasskey, signPlanWithPasskey } from "@/lib/passkey";
 import { adoptDeviceOwner, savedDevicePasskey } from "@/lib/device-passkey";
 import { marketAnnouncements, marketLine } from "@/lib/voice/clock";
 
-type Msg = { id: number; who: AgentName | "you"; text: string; link?: { href: string; label: string } };
+type Msg = { id: number; who: AgentName | "you"; text: string; link?: { href: string; label: string }; sources?: Source[] };
 type Pending = Proposal & { code: number; expiresAt: number };
 
 const APPROVAL_MS = 120_000;
@@ -101,9 +101,9 @@ export function ListenScreen() {
 
   const getLevel = useCallback(() => mic.current?.level() ?? 0, []);
 
-  const add = (who: Msg["who"], text: string, link?: Msg["link"]) => {
+  const add = (who: Msg["who"], text: string, link?: Msg["link"], sources?: Source[]) => {
     history.current = [...history.current.slice(-10), { who, text }];
-    setMsgs((m) => [...m.slice(-30), { id: ++msgId, who, text, link }]);
+    setMsgs((m) => [...m.slice(-30), { id: ++msgId, who, text, link, sources }]);
   };
 
   const flash = (t: string) => {
@@ -112,9 +112,9 @@ export function ListenScreen() {
   };
 
   /** Speak one agent line: pause listening so the agent doesn't hear itself. */
-  const say = useCallback(async (agent: AgentName, text: string) => {
+  const say = useCallback(async (agent: AgentName, text: string, sources?: Source[]) => {
     lastSpoken.current = { agent, text };
-    add(agent, text);
+    add(agent, text, undefined, sources);
     rec.current?.pause();
     verifier.current?.pause();
     setMode(agent);
@@ -330,7 +330,7 @@ export function ListenScreen() {
         });
         const data = (await res.json()) as TalkResponse;
         setPreview(Boolean(data.preview));
-        for (const turn of data.turns) await say(turn.agent, turn.text);
+        for (const turn of data.turns) await say(turn.agent, turn.text, turn.sources);
         if (data.ownerAction) {
           setOwnerPending(data.ownerAction);
           await say(
@@ -679,6 +679,19 @@ export function ListenScreen() {
               >
                 {m.link.label}
               </a>
+            )}
+            {m.sources && m.sources.length > 0 && (
+              <ol className="mt-3 flex flex-col gap-1 border-t border-blue/15 pt-2 text-[13px]">
+                <li className="font-mono text-[10px] uppercase tracking-widest opacity-70">Sources</li>
+                {m.sources.map((s, i) => (
+                  <li key={s.url} className="min-w-0">
+                    <a href={s.url} target="_blank" rel="noreferrer" className="underline decoration-blue/40 underline-offset-2">
+                      {i + 1}. {s.title}
+                    </a>
+                    <span className="ml-1 font-mono text-[10px] opacity-60">{new URL(s.url).hostname.replace(/^www\./, "")}</span>
+                  </li>
+                ))}
+              </ol>
             )}
           </div>
         ))}
