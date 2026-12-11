@@ -30,7 +30,73 @@ export type Source = { title: string; url: string };
  * Selene's web research: OpenRouter's web plugin searches, the model answers, and the pages it used come back as
  * url_citation annotations. Returns plain text (markdown links stripped) and the deduplicated sources.
  */
-export async function researchWeb(messages: Msg[], timeoutMs = 35_000): Promise<{ text: string; sources: Source[]; model: string }> {
+export async function researchWeb(messages: Msg[]): Promise<{ text: string; sources: Source[]; model: string }> {
+  try {
+    return await researchGroq(messages);
+  } catch (e) {
+    console.error("research groq", (e as Error).message);
+    return researchOpenRouter(messages);
+  }
+}
+
+/** Groq's built-in browser_search on gpt-oss: free tier, and executed_tools lists the pages searched and opened. */
+async function researchGroq(messages: Msg[], timeoutMs = 45_000): Promise<{ text: string; sources: Source[]; model: string }> {
+  const key = PROVIDERS.calliope.key();
+  if (!key) throw new Error("groq API key missing");
+  const model = process.env.RESEARCH_MODEL || "openai/gpt-oss-20b";
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(PROVIDERS.calliope.url, {
+      method: "POST",
+      signal: ctrl.signal,
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({ model, messages, temperature: 0.3, tools: [{ type: "browser_search" }] }),
+    });
+    const json = (await res.json()) as {
+      model?: string;
+      choices?: { message?: { content?: string; executed_tools?: { type?: string; search_results?: { results?: { title?: string; url?: string }[] } }[] } }[];
+      error?: { message?: string };
+    };
+    const msg = json.choices?.[0]?.message;
+    if (!res.ok || !msg?.content) throw new Error(json.error?.message ?? String(res.status));
+    const titles = new Map<string, string>();
+    const opened: string[] = [];
+    const found: string[] = [];
+    for (const t of msg.executed_tools ?? []) {
+      for (const r of t.search_results?.results ?? []) {
+        if (!r.url || !/^https?:\/\//.test(r.url)) continue;
+        if (t.type === "browser_search") {
+          if (r.title) titles.set(r.url, r.title);
+          found.push(r.url);
+        } else opened.push(r.url); // pages it actually read
+      }
+    }
+    const seen = new Set<string>();
+    const sources: Source[] = [];
+    for (const url of [...opened, ...found]) {
+      if (seen.has(url) || sources.length >= 5) continue;
+      seen.add(url);
+      sources.push({ url, title: (titles.get(url) || new URL(url).hostname).slice(0, 140) });
+    }
+    if (!sources.length) throw new Error("no sources");
+    return { text: clean(msg.content), sources, model: `${json.model ?? model} + web` };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function clean(t: string) {
+  return t
+    .replace(/【[^】]*】/g, "") // gpt-oss citation markers: shown as the source list instead
+    .replace(/\[([^\]]*)\]\((https?:[^)]+)\)/g, "")
+    .replace(/[*_#`]/g, "")
+    .replace(/\s+([.,;:])/g, "$1")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+async function researchOpenRouter(messages: Msg[], timeoutMs = 35_000): Promise<{ text: string; sources: Source[]; model: string }> {
   const key = PROVIDERS.selene.key();
   if (!key) throw new Error("selene API key missing");
   const models = PROVIDERS.selene.models();
